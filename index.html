@@ -34,7 +34,41 @@ async function saveToFirebase(){if(fbSaving)return;fbSaving=true;try{await fetch
 setInterval(async()=>{try{let r=await fetch(FB_URL);let d=await r.json();if(d&&d.members&&JSON.stringify(d.members)!==JSON.stringify(members)){members=d.members;payments=d.payments||[];users=d.users||users;settings=d.settings||settings;financials=d.financials||financials;render();}}catch(e){}},8000);
 function save(){localStorage.setItem('ahr_v3',JSON.stringify(members));localStorage.setItem('ahr_users',JSON.stringify(users));localStorage.setItem('ahr_settings',JSON.stringify(settings));localStorage.setItem('ahr_fin',JSON.stringify(financials));saveToFirebase();render();}
 function canView(p){return curView.includes(p);}function canEdit(p){return curEdit.includes(p);}
-function doLogin(){let u=document.getElementById('username').value.trim().toLowerCase(),p=document.getElementById('password').value.trim();let f=users.find(x=>x.user.toLowerCase()==u&&x.pass==p);if(f){cur=f.name;curUser=f;curView=f.view||[];curEdit=f.edit||[];document.getElementById('loginPage').classList.add('hidden');let ap=document.getElementById('appPage');ap.classList.remove('hidden');ap.classList.add('flex');document.getElementById('currentUserName').innerText=cur;document.getElementById('currentRole').innerText=f.role;document.getElementById('avatarLetter').innerText=cur[0].toUpperCase();document.getElementById('permBadge').innerText=f.role=='Admin'?'🔓 Full Control — Admin':`View: ${curView.length} • Edit: ${curEdit.length}`;buildNav();let first=VIEW_PAGES.find(x=>curView.includes(x))||'dashboard';showPage(first);}else document.getElementById('loginError').classList.remove('hidden');}
+function doLogin(){
+  let u=document.getElementById('username').value.trim().toLowerCase(),
+      p=document.getElementById('password').value.trim();
+  let f=users.find(x=>x.user.toLowerCase()==u && x.pass==p);
+  if(f){
+    cur=f.name; curUser=f;
+    // --- ADMIN NEVER BLOCKED ---
+    // If na admin, give full control no matter wetin Firebase store
+    if(f.user.toLowerCase()=='admin' || f.role=='Admin'){
+      curView=[...VIEW_PAGES];
+      curEdit=[...EDIT_PAGES];
+      // Also fix the stored account so e no happen again
+      f.view=[...VIEW_PAGES]; f.edit=[...EDIT_PAGES];
+      saveToFirebase();
+    } else {
+      // For other users: support OLD format (perms) + NEW format (view/edit)
+      if(f.view && f.view.length) curView=[...f.view];
+      else if(f.perms && f.perms.length) curView=[...f.perms];
+      else curView=["dashboard"];
+
+      if(f.edit && f.edit.length) curEdit=[...f.edit];
+      else curEdit=[];
+    }
+    document.getElementById('loginPage').classList.add('hidden');
+    let ap=document.getElementById('appPage');
+    ap.classList.remove('hidden'); ap.classList.add('flex');
+    document.getElementById('currentUserName').innerText=cur;
+    document.getElementById('currentRole').innerText=f.role;
+    document.getElementById('avatarLetter').innerText=cur[0].toUpperCase();
+    document.getElementById('permBadge').innerText = (f.user.toLowerCase()=='admin' || f.role=='Admin') ? '🔓 Full Control — Admin' : `View: ${curView.length} • Edit: ${curEdit.length}`;
+    buildNav();
+    let first=VIEW_PAGES.find(x=>curView.includes(x))||'dashboard';
+    showPage(first);
+  } else document.getElementById('loginError').classList.remove('hidden');
+}
 function logout(){location.reload()}function toggleSidebar(){document.getElementById('sidebar').classList.toggle('collapsed')}
 function showPage(n){if(!canView(n)){alert("You don't have VIEW access to this page. Contact Admin.");return;}document.querySelectorAll('.page').forEach(p=>p.classList.add('hidden'));let el=document.getElementById('page-'+n);if(el)el.classList.remove('hidden');document.getElementById('pageTitle').innerText=VIEW_LABEL[n]||n;render();}
 function buildNav(){document.getElementById('nav').innerHTML=VIEW_PAGES.filter(n=>curView.includes(n)).map(n=>`<button onclick="showPage('${n}')" class="w-full flex gap-3 px-3 py-2.5 rounded-xl hover:bg-white/10"><span>${VIEW_LABEL[n].split(' ')[0]}</span><span class="lbl">${VIEW_LABEL[n].split(' ').slice(1).join(' ')}</span></button>`).join('');}
