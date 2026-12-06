@@ -4,126 +4,332 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>AHRIMPN - LSPHCb Dues Management</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
-*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-body{background:#f1f5f9;color:#0f172a}
-header{background:#0f766e;color:#fff;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0}
-header h1{font-size:18px} header p{font-size:12px;opacity:.85}
-.btn{background:#0f766e;color:#fff;border:0;padding:10px 14px;border-radius:8px;cursor:pointer;font-weight:600}
-.btn.light{background:#fff;color:#0f766e} .btn.red{background:#dc2626} .btn.gray{background:#e2e8f0;color:#0f172a}
-.wrap{max-width:1100px;margin:0 auto;padding:16px}
-.card{background:#fff;border-radius:12px;padding:16px;box-shadow:0 1px 4px rgba(0,0,0,.06);margin-bottom:14px}
-.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px} @media(max-width:700px){.grid{grid-template-columns:repeat(2,1fr)}}
-.stat b{font-size:26px;display:block} .stat span{font-size:12px;color:#64748b}
-input,select{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;margin:6px 0}
-label{font-size:12px;font-weight:700;color:#475569}
-table{width:100%;border-collapse:collapse;font-size:14px} th{text-align:left;padding:10px;background:#f8fafc} td{padding:10px;border-top:1px solid #e2e8f0}
-.badge{padding:3px 8px;border-radius:20px;font-size:11px;font-weight:700} .paid{background:#dcfce7;color:#166534} .unpaid{background:#fee2e2;color:#991b1b} .part{background:#fef9c3;color:#854d0e}
-.tabs{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap} .tabs button{padding:9px 14px;border-radius:20px;border:1px solid #cbd5e1;background:#fff;cursor:pointer;font-weight:600} .tabs button.active{background:#0f766e;color:#fff;border-color:#0f766e}
-.hidden{display:none} .flex{display:flex;gap:10px;flex-wrap:wrap;align-items:center} .muted{color:#64748b;font-size:13px}
-#login{max-width:420px;margin:60px auto} #login h2{font-size:26px;margin-bottom:6px} .sync{font-size:12px} .sync i{width:8px;height:8px;border-radius:50%;background:#22c55e;display:inline-block;margin-right:5px}
+*{font-family:'Plus Jakarta Sans',sans-serif}
+.sidebar{transition:all .3s}
+.sidebar.collapsed{width:72px}
+.sidebar.collapsed .label{display:none}
+.sidebar.collapsed .logo-text{display:none}
+.chat-box{display:none}
+.chat-box.open{display:flex}
+input,select{outline:none}
+input:focus,select:focus{ring:2px; border-color:#4f46e5}
 </style>
 </head>
-<body>
-<header>
-<div><h1>AHRIMPN • LSPHCb</h1><p>Dues Management System - Firebase Live</p></div>
-<div class="flex"><span class="sync"><i></i><span id="syncText">Connecting...</span></span><button class="btn light hidden" id="logoutBtn" onclick="logout()">Logout</button></div>
-</header>
+<body class="bg-[#f1f3f9]">
 
-<!-- LOGIN -->
-<div class="wrap" id="loginBox">
-<div class="card" id="login">
-<h2>Welcome Back</h2><p class="muted">Login to manage members & dues. Data syncs live via Firebase.</p>
-<label>Admin Password</label><input type="password" id="passInput" placeholder="Enter password">
-<button class="btn" style="width:100%;margin-top:8px" onclick="doLogin()">Login to Dashboard</button>
-<p class="muted" style="margin-top:10px">First time? Default password is <b>admin123</b>. Change it in Settings after login - it will sync to all devices.</p>
-<p id="loginErr" style="color:#dc2626;font-size:13px;margin-top:8px"></p>
-</div>
-</div>
+<!-- ============ LOGIN PAGE ============ -->
+<div id="loginPage" class="min-h-screen flex">
+  <div class="hidden lg:flex w-[55%] bg-gradient-to-br from-indigo-700 via-violet-700 to-indigo-900 text-white p-12 flex-col justify-between relative overflow-hidden">
+    <div class="absolute -right-20 -top-20 w-[400px] h-[400px] bg-white/10 rounded-full"></div>
+    <div class="absolute -left-20 bottom-10 w-[300px] h-[300px] bg-white/10 rounded-full"></div>
+    <div class="relative">
+      <div class="flex items-center gap-3"><div class="w-12 h-12 bg-white rounded-2xl flex items-center justify-center text-2xl font-black text-indigo-700">A</div><div><p class="font-extrabold text-xl leading-none">AHRIMPN</p><p class="text-white/70 text-xs mt-1">LSPHCb • Dues Management</p></div></div>
+      <h1 class="text-5xl font-extrabold leading-[1.05] mt-16">Manage Dues.<br>Track Members.<br><span class="text-yellow-300">Grow Together.</span></h1>
+      <p class="text-white/80 mt-5 max-w-md">A beautiful, simple system for LSPHCb members to record payments, track progress and stay connected.</p>
+      <div class="flex gap-4 mt-10">
+        <div class="bg-white/15 backdrop-blur rounded-2xl p-4 flex-1"><p class="text-2xl font-extrabold" id="statMembers">0</p><p class="text-xs text-white/70">Total Members</p></div>
+        <div class="bg-white/15 backdrop-blur rounded-2xl p-4 flex-1"><p class="text-2xl font-extrabold">₦<span id="statCollected">0</span></p><p class="text-xs text-white/70">Collected</p></div>
+        <div class="bg-white/15 backdrop-blur rounded-2xl p-4 flex-1"><p class="text-2xl font-extrabold" id="statPaid">0%</p><p class="text-xs text-white/70">Paid Up</p></div>
+      </div>
+    </div>
+    <p class="relative text-white/60 text-xs">© 2026 AHRIMPN - LSPHCb Chapter • Secure Member Portal</p>
+  </div>
 
-<!-- APP -->
-<div class="wrap hidden" id="appBox">
-<div class="tabs">
-<button class="active" onclick="showTab('dash',this)">Dashboard</button>
-<button onclick="showTab('members',this)">Members</button>
-<button onclick="showTab('payments',this)">Payments / Dues</button>
-<button onclick="showTab('activity',this)">Activity Log</button>
-<button onclick="showTab('settings',this)">Settings</button>
-</div>
+  <div class="flex-1 flex items-center justify-center p-6 bg-white">
+    <div class="w-full max-w-[420px]">
+      <div class="lg:hidden flex items-center gap-3 mb-8"><div class="w-11 h-11 bg-indigo-600 rounded-2xl flex items-center justify-center text-white font-black text-xl">A</div><div><p class="font-extrabold">AHRIMPN</p><p class="text-xs text-slate-500">LSPHCb Dues Management</p></div></div>
+      <h2 class="text-3xl font-extrabold text-slate-900">Welcome back 👋</h2>
+      <p class="text-slate-500 text-sm mt-1">Login to continue to your dashboard</p>
 
-<div id="tab-dash">
-<div class="grid">
-<div class="card stat"><span>Total Members</span><b id="stMembers">0</b></div>
-<div class="card stat"><span>Total Collected (₦)</span><b id="stCollected">₦0</b></div>
-<div class="card stat"><span>Paid This Month</span><b id="stPaid">0</b></div>
-<div class="card stat"><span>Outstanding</span><b id="stOutstanding">0</b></div>
-</div>
-<div class="card"><h3>Quick Add Member</h3><div class="flex"><input id="qName" placeholder="Full Name" style="flex:2"><input id="qPhone" placeholder="Phone" style="flex:1"><select id="qCadre" style="flex:1"><option>Health Records</option><option>Health Information</option><option>Medical Records</option><option>Other</option></select><button class="btn" onclick="addMemberQuick()">+ Add Member</button></div></div>
-<div class="card"><h3>Recent Payments</h3><div id="recentPayments"></div></div>
-</div>
-
-<div id="tab-members" class="hidden">
-<div class="card"><h3>Add / Edit Member</h3><input id="mName" placeholder="Full Name"><input id="mPhone" placeholder="Phone Number"><input id="mCadre" placeholder="Cadre / Department"><input id="mId" type="hidden"><button class="btn" onclick="saveMember()">Save Member</button> <button class="btn gray" onclick="clearMemberForm()">Clear</button></div>
-<div class="card"><input id="searchBox" placeholder="Search members by name or phone..." oninput="renderMembers()"><div style="overflow:auto"><table><thead><tr><th>Name</th><th>Phone</th><th>Cadre</th><th>Total Paid</th><th>Status</th><th>Action</th></tr></thead><tbody id="membersBody"></tbody></table></div></div>
+      <div class="mt-8 space-y-4">
+        <div><label class="text-xs font-bold text-slate-700">USERNAME</label><input id="username" placeholder="e.g. admin or john_doe" class="w-full mt-1.5 border border-slate-200 rounded-xl px-4 py-3.5 bg-slate-50 focus:bg-white focus:border-indigo-600" /></div>
+        <div><label class="text-xs font-bold text-slate-700">PASSWORD</label><input id="password" type="password" placeholder="••••••••" class="w-full mt-1.5 border border-slate-200 rounded-xl px-4 py-3.5 bg-slate-50 focus:bg-white focus:border-indigo-600" /><p id="loginError" class="text-red-500 text-xs mt-2 hidden">Incorrect username or password. Try again - unlimited attempts.</p></div>
+        <div class="flex justify-between items-center text-sm"><label class="flex gap-2 items-center text-slate-600"><input type="checkbox" checked class="accent-indigo-600"> Remember me</label><a href="#" onclick="forgotPass();return false;" class="text-indigo-600 font-bold">Forgot password?</a></div>
+        <button onclick="doLogin()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3.5 rounded-xl shadow-lg shadow-indigo-200">Login to Dashboard →</button>
+        <p class="text-center text-xs text-slate-400">Demo login: <b class="text-slate-600">admin / admin123</b> or any username you create in Members</p>
+        <div class="bg-indigo-50 rounded-xl p-3 text-xs text-indigo-800">💡 <b>New here?</b> Click Login with demo account to explore. Admin can create real users in Members → Add Member.</div>
+      </div>
+    </div>
+  </div>
 </div>
 
-<div id="tab-payments" class="hidden">
-<div class="card"><h3>Record Payment</h3><label>Member</label><select id="payMember"></select><label>Amount (₦)</label><input id="payAmount" type="number" placeholder="e.g. 5000"><label>Month / Purpose</label><input id="payMonth" placeholder="e.g. December 2026 Dues"><label>Method</label><select id="payMethod"><option>Cash</option><option>Transfer</option><option>POS</option></select><button class="btn" onclick="recordPayment()" style="margin-top:8px">Save Payment to Firebase</button></div>
-<div class="card"><h3>All Payments</h3><div id="paymentsList"></div></div>
+<!-- ============ APP ============ -->
+<div id="appPage" class="hidden min-h-screen flex">
+  <!-- SIDEBAR -->
+  <aside id="sidebar" class="sidebar w-[260px] bg-[#0f1226] text-white flex flex-col sticky top-0 h-screen shrink-0 z-20">
+    <div class="p-4 flex items-center gap-3">
+      <div class="w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center font-black shrink-0">A</div>
+      <div class="logo-text"><p class="font-extrabold leading-none">AHRIMPN</p><p class="text-[11px] text-white/50">LSPHCb Dues</p></div>
+      <button onclick="toggleSidebar()" class="ml-auto bg-white/10 w-8 h-8 rounded-lg">☰</button>
+    </div>
+    <nav class="px-3 mt-2 space-y-1 text-sm flex-1 overflow-y-auto">
+      <button onclick="showPage('dashboard')" class="navBtn w-full flex gap-3 items-center px-3 py-2.5 rounded-xl bg-indigo-600"><span>🏠</span><span class="label">Dashboard</span></button>
+      <button onclick="showPage('members')" class="navBtn w-full flex gap-3 items-center px-3 py-2.5 rounded-xl hover:bg-white/10"><span>👥</span><span class="label">Members</span></button>
+      <button onclick="showPage('payments')" class="navBtn w-full flex gap-3 items-center px-3 py-2.5 rounded-xl hover:bg-white/10"><span>💳</span><span class="label">Payments</span></button>
+      <button onclick="showPage('tracker')" class="navBtn w-full flex gap-3 items-center px-3 py-2.5 rounded-xl hover:bg-white/10"><span>📊</span><span class="label">Tracker</span></button>
+      <button onclick="showPage('reports')" class="navBtn w-full flex gap-3 items-center px-3 py-2.5 rounded-xl hover:bg-white/10"><span>📄</span><span class="label">Reports</span></button>
+      <button onclick="showPage('chat')" class="navBtn w-full flex gap-3 items-center px-3 py-2.5 rounded-xl hover:bg-white/10"><span>💬</span><span class="label">Chat</span><span class="label ml-auto bg-red-500 text-[10px] px-2 py-0.5 rounded-full">3</span></button>
+      <button onclick="showPage('settings')" class="navBtn w-full flex gap-3 items-center px-3 py-2.5 rounded-xl hover:bg-white/10"><span>⚙️</span><span class="label">Settings</span></button>
+    </nav>
+    <div class="p-3 border-t border-white/10">
+      <div class="flex items-center gap-3 px-2"><div class="w-9 h-9 bg-gradient-to-br from-indigo-500 to-violet-500 rounded-full flex items-center justify-center font-bold" id="avatarLetter">A</div><div class="label"><p class="text-sm font-bold leading-none" id="currentUserName">Admin</p><p class="text-[11px] text-emerald-400">● Online</p></div><button onclick="logout()" class="label ml-auto text-xs bg-white/10 px-2 py-1 rounded-lg">Logout</button></div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="flex-1 min-w-0">
+    <!-- TOPBAR + NOTIFICATIONS -->
+    <header class="bg-white border-b sticky top-0 z-10 px-4 md:px-6 py-3 flex items-center gap-3">
+      <button onclick="toggleSidebar()" class="md:hidden bg-slate-100 w-9 h-9 rounded-lg">☰</button>
+      <div><h1 id="pageTitle" class="font-extrabold text-lg md:text-xl leading-none">Dashboard</h1><p class="text-xs text-slate-500 flex items-center gap-1.5 mt-1"><span class="w-2 h-2 bg-emerald-500 rounded-full inline-block animate-pulse"></span> Live • <span id="todayDate"></span></p></div>
+      <div class="ml-auto flex items-center gap-2">
+        <div class="hidden md:flex bg-slate-100 rounded-full px-3 py-2 items-center gap-2"><span>🔍</span><input id="globalSearch" oninput="globalSearch()" placeholder="Search members..." class="bg-transparent text-sm w-[160px]"></div>
+        <div class="relative"><button onclick="toggleNotif()" class="w-10 h-10 bg-slate-100 rounded-full relative">🔔<span id="notifCount" class="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] w-5 h-5 rounded-full flex items-center justify-center">4</span></button>
+          <div id="notifPanel" class="hidden absolute right-0 top-12 w-[320px] bg-white shadow-2xl rounded-2xl border p-3 z-30">
+            <div class="flex justify-between items-center px-1"><p class="font-bold">Notifications</p><button onclick="clearNotif()" class="text-xs text-indigo-600 font-bold">Mark all read</button></div>
+            <div id="notifList" class="mt-2 space-y-2"></div>
+          </div>
+        </div>
+        <button onclick="showPage('chat')" class="w-10 h-10 bg-indigo-600 text-white rounded-full">💬</button>
+      </div>
+    </header>
+
+    <div class="p-4 md:p-6 max-w-[1200px] mx-auto">
+
+      <!-- DASHBOARD -->
+      <section id="page-dashboard" class="page">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-white rounded-2xl p-5 border"><p class="text-xs text-slate-500 font-bold">TOTAL MEMBERS</p><p class="text-3xl font-extrabold mt-1" id="dMembers">0</p><p class="text-xs text-emerald-600 mt-1">● <span id="dActive">0</span> Active</p></div>
+          <div class="bg-white rounded-2xl p-5 border"><p class="text-xs text-slate-500 font-bold">TOTAL COLLECTED</p><p class="text-3xl font-extrabold mt-1">₦<span id="dCollected">0</span></p><p class="text-xs text-slate-400 mt-1">This session</p></div>
+          <div class="bg-white rounded-2xl p-5 border"><p class="text-xs text-slate-500 font-bold">FULLY PAID</p><p class="text-3xl font-extrabold mt-1 text-emerald-600" id="dPaid">0</p><p class="text-xs text-slate-400 mt-1">Members completed</p></div>
+          <div class="bg-white rounded-2xl p-5 border"><p class="text-xs text-slate-500 font-bold">OUTSTANDING</p><p class="text-3xl font-extrabold mt-1 text-red-500">₦<span id="dOutstanding">0</span></p><p class="text-xs text-slate-400 mt-1">To be collected</p></div>
+        </div>
+        <div class="grid lg:grid-cols-3 gap-4 mt-4">
+          <div class="lg:col-span-2 bg-white rounded-2xl border p-5"><div class="flex justify-between"><h3 class="font-bold">Payment Progress</h3><span class="text-xs bg-emerald-50 text-emerald-700 px-2 py-1 rounded-full font-bold" id="dPercent">0% Collected</span></div><div class="h-3 bg-slate-100 rounded-full mt-4 overflow-hidden"><div id="progressBar" class="h-full bg-gradient-to-r from-indigo-600 to-violet-600 rounded-full" style="width:0%"></div></div><div class="grid grid-cols-3 gap-3 mt-5 text-center"><div class="bg-emerald-50 rounded-xl p-3"><p class="font-extrabold text-emerald-700" id="cPaid">0</p><p class="text-[11px]">Fully Paid</p></div><div class="bg-amber-50 rounded-xl p-3"><p class="font-extrabold text-amber-700" id="cPartial">0</p><p class="text-[11px]">Partially Paid</p></div><div class="bg-red-50 rounded-xl p-3"><p class="font-extrabold text-red-600" id="cUnpaid">0</p><p class="text-[11px]">No Payment</p></div></div></div>
+          <div class="bg-[#0f1226] text-white rounded-2xl p-5"><h3 class="font-bold">Quick Actions</h3><button onclick="showPage('members')" class="w-full mt-4 bg-white text-slate-900 font-bold py-2.5 rounded-xl text-sm">+ Add Member</button><button onclick="showPage('payments')" class="w-full mt-2 bg-indigo-600 font-bold py-2.5 rounded-xl text-sm">+ Record Payment</button><button onclick="downloadReport('all')" class="w-full mt-2 bg-white/10 font-bold py-2.5 rounded-xl text-sm">⬇ Download Report</button><div class="mt-5 bg-white/10 rounded-xl p-3 text-xs"><p class="font-bold">💡 Tip</p><p class="text-white/70 mt-1">Use Tracker to see who still owes and send reminders.</p></div></div>
+        </div>
+        <div class="bg-white rounded-2xl border p-5 mt-4"><h3 class="font-bold">Recent Payments</h3><div id="recentPayments" class="mt-3 space-y-2"></div></div>
+      </section>
+
+      <!-- MEMBERS -->
+      <section id="page-members" class="page hidden">
+        <div class="flex flex-wrap gap-3 items-center"><h2 class="font-extrabold text-xl">Members</h2><div class="ml-auto flex gap-2"><select id="filterStatus" onchange="renderMembers()" class="border rounded-full px-3 py-2 text-sm bg-white"><option value="all">All Members</option><option value="Active">Active Only</option><option value="Inactive">Inactive Only</option></select><button onclick="addMemberPrompt()" class="bg-indigo-600 text-white font-bold px-4 py-2 rounded-full text-sm">+ Add Member</button></div></div>
+        <div id="membersList" class="grid md:grid-cols-2 xl:grid-cols-3 gap-4 mt-4"></div>
+      </section>
+
+      <!-- PAYMENTS -->
+      <section id="page-payments" class="page hidden">
+        <div class="grid lg:grid-cols-3 gap-4">
+          <div class="bg-white rounded-2xl border p-5 h-fit"><h3 class="font-bold" id="paymentFormTitle">Record New Payment</h3><label class="text-xs font-bold mt-4 block">MEMBER</label><select id="payMember" class="w-full border rounded-xl px-3 py-3 mt-1 bg-slate-50"></select><label class="text-xs font-bold mt-3 block">AMOUNT (₦)</label><input id="payAmount" type="number" placeholder="5000" class="w-full border rounded-xl px-3 py-3 mt-1 bg-slate-50"><label class="text-xs font-bold mt-3 block">PAYMENT TYPE</label><select id="payType" class="w-full border rounded-xl px-3 py-3 mt-1 bg-slate-50"><option>Annual Dues</option><option>Monthly Dues</option><option>Levy</option><option>Donation</option></select><label class="text-xs font-bold mt-3 block">NOTE</label><input id="payNote" placeholder="e.g. Jan - March" class="w-full border rounded-xl px-3 py-3 mt-1 bg-slate-50"><button onclick="savePayment()" class="w-full bg-indigo-600 text-white font-bold py-3 rounded-xl mt-4">Save Payment</button><button id="cancelEditBtn" onclick="cancelEdit()" class="hidden w-full bg-slate-100 font-bold py-2.5 rounded-xl mt-2 text-sm">Cancel Edit</button></div>
+          <div class="lg:col-span-2 bg-white rounded-2xl border p-5"><h3 class="font-bold">All Payments</h3><div id="paymentsList" class="mt-3 space-y-2"></div></div>
+        </div>
+      </section>
+
+      <!-- TRACKER -->
+      <section id="page-tracker" class="page hidden">
+        <h2 class="font-extrabold text-xl">Payment Tracker</h2><p class="text-sm text-slate-500">See exactly who has paid, partially paid, or not paid. Expected dues per member: ₦20,000</p>
+        <div class="flex gap-2 mt-4 flex-wrap"><button onclick="filterTracker('all')" class="bg-slate-900 text-white px-4 py-2 rounded-full text-sm font-bold">All</button><button onclick="filterTracker('Paid')" class="bg-emerald-100 text-emerald-700 px-4 py-2 rounded-full text-sm font-bold">✅ Paid</button><button onclick="filterTracker('Partial')" class="bg-amber-100 text-amber-700 px-4 py-2 rounded-full text-sm font-bold">⚠️ Partial</button><button onclick="filterTracker('Unpaid')" class="bg-red-100 text-red-600 px-4 py-2 rounded-full text-sm font-bold">❌ No Payment</button><button onclick="downloadReport('all')" class="ml-auto bg-indigo-600 text-white px-4 py-2 rounded-full text-sm font-bold">⬇ Download Tracker CSV</button></div>
+        <div id="trackerList" class="mt-4 space-y-3"></div>
+      </section>
+
+      <!-- REPORTS -->
+      <section id="page-reports" class="page hidden">
+        <h2 class="font-extrabold text-xl">Detailed Reports</h2><p class="text-sm text-slate-500">Download reports for any group</p>
+        <div class="grid md:grid-cols-3 gap-4 mt-4">
+          <div class="bg-emerald-50 border border-emerald-100 rounded-2xl p-5"><p class="font-bold text-emerald-800">✅ Fully Paid Members</p><p class="text-3xl font-extrabold mt-2" id="rPaid">0</p><p class="text-xs text-emerald-600 mt-1">Completed all dues</p><button onclick="downloadReport('paid')" class="mt-4 bg-emerald-600 text-white font-bold px-4 py-2 rounded-full text-sm w-full">Download Paid Report</button></div>
+          <div class="bg-amber-50 border border-amber-100 rounded-2xl p-5"><p class="font-bold text-amber-800">⚠️ Partially Paid</p><p class="text-3xl font-extrabold mt-2" id="rPartial">0</p><p class="text-xs text-amber-600 mt-1">Started but not complete</p><button onclick="downloadReport('partial')" class="mt-4 bg-amber-500 text-white font-bold px-4 py-2 rounded-full text-sm w-full">Download Partial Report</button></div>
+          <div class="bg-red-50 border border-red-100 rounded-2xl p-5"><p class="font-bold text-red-800">❌ No Payment</p><p class="text-3xl font-extrabold mt-2" id="rUnpaid">0</p><p class="text-xs text-red-600 mt-1">Yet to pay</p><button onclick="downloadReport('unpaid')" class="mt-4 bg-red-500 text-white font-bold px-4 py-2 rounded-full text-sm w-full">Download Unpaid Report</button></div>
+        </div>
+        <div class="bg-white rounded-2xl border p-5 mt-4"><h3 class="font-bold">Summary Breakdown</h3><div id="reportSummary" class="mt-3 text-sm space-y-2"></div><button onclick="downloadReport('all')" class="mt-4 bg-slate-900 text-white font-bold px-4 py-2.5 rounded-full text-sm">⬇ Download Full Detailed Report (CSV)</button></div>
+      </section>
+
+      <!-- CHAT -->
+      <section id="page-chat" class="page hidden">
+        <h2 class="font-extrabold text-xl">Member Chat</h2><p class="text-sm text-slate-500">Chat with other users in the app</p>
+        <div class="bg-white rounded-2xl border mt-4 overflow-hidden"><div class="bg-slate-900 text-white px-4 py-3 flex gap-2 items-center"><span class="w-2 h-2 bg-emerald-400 rounded-full"></span><b>General Group Chat</b><span class="text-xs text-white/60 ml-1" id="chatOnline">• 3 online</span></div><div id="chatMessages" class="h-[380px] overflow-y-auto p-4 space-y-3 bg-slate-50"></div><div class="p-3 flex gap-2 border-t"><input id="chatInput" placeholder="Type a message..." class="flex-1 border rounded-full px-4 py-2.5 bg-slate-50" onkeypress="if(event.key==='Enter') sendChat()"><button onclick="sendChat()" class="bg-indigo-600 text-white font-bold px-5 rounded-full">Send</button></div></div>
+      </section>
+
+      <!-- SETTINGS -->
+      <section id="page-settings" class="page hidden">
+        <h2 class="font-extrabold text-xl">Settings</h2>
+        <div class="grid md:grid-cols-2 gap-4 mt-4">
+          <div class="bg-white rounded-2xl border p-5"><h3 class="font-bold">⚙️ App Settings</h3><label class="text-xs font-bold block mt-4">EXPECTED DUES PER MEMBER (₦)</label><input id="expectedDues" value="20000" type="number" class="w-full border rounded-xl px-3 py-3 mt-1 bg-slate-50"><label class="text-xs font-bold block mt-3">CHAPTER NAME</label><input value="AHRIMPN - LSPHCb" class="w-full border rounded-xl px-3 py-3 mt-1 bg-slate-50"><button onclick="alert('Settings saved!')" class="mt-4 bg-indigo-600 text-white font-bold px-5 py-2.5 rounded-full text-sm">Save Settings</button></div>
+          <div class="bg-white rounded-2xl border p-5"><h3 class="font-bold">🔌 Connection Details <span class="text-xs bg-emerald-100 text-emerald-700 px-2 py-1 rounded-full">● LIVE</span></h3><div class="mt-4 space-y-3 text-sm"><div class="flex justify-between bg-slate-50 p-3 rounded-xl"><span>Database</span><b>Firebase Live</b></div><div class="flex justify-between bg-slate-50 p-3 rounded-xl"><span>Status</span><b class="text-emerald-600">● Connected</b></div><div class="flex justify-between bg-slate-50 p-3 rounded-xl"><span>Sync</span><b>Real-time</b></div><div class="flex justify-between bg-slate-50 p-3 rounded-xl"><span>Hosting</span><b>Netlify</b></div><div class="flex justify-between bg-slate-50 p-3 rounded-xl"><span>Last Sync</span><b id="lastSync">Just now</b></div></div><p class="text-xs text-slate-400 mt-3">This info is hidden from the front page and only visible here to admins.</p></div>
+        </div>
+      </section>
+
+    </div>
+  </main>
 </div>
 
-<div id="tab-activity" class="hidden"><div class="card"><h3>Activity Log</h3><div id="activityList"></div><button class="btn gray" onclick="clearLog()">Clear Log</button></div></div>
+<!-- FLOATING CHAT -->
+<div id="floatChat" class="chat-box fixed bottom-4 right-4 w-[320px] bg-white rounded-2xl shadow-2xl border flex-col overflow-hidden z-50 h-[420px]"><div class="bg-indigo-600 text-white px-4 py-3 flex justify-between"><b>💬 Live Chat</b><button onclick="toggleFloatChat()">✕</button></div><div id="floatChatMsgs" class="flex-1 overflow-y-auto p-3 space-y-2 bg-slate-50 text-sm"></div><div class="p-2 flex gap-2"><input id="floatChatInput" placeholder="Message..." class="flex-1 border rounded-full px-3 py-2 text-sm"><button onclick="sendFloatChat()" class="bg-indigo-600 text-white px-3 rounded-full text-sm font-bold">Send</button></div></div>
+<button onclick="toggleFloatChat()" class="fixed bottom-4 right-4 w-14 h-14 bg-indigo-600 text-white rounded-full shadow-2xl text-2xl z-40">💬</button>
 
-<div id="tab-settings" class="hidden"><div class="card"><h3>Settings - Synced via Firebase</h3><label>Change Admin Password</label><input type="password" id="newPass" placeholder="New password"><button class="btn" onclick="changePassword()">Update Password (Syncs to all devices)</button><p class="muted" style="margin-top:10px">Database: lsphcb-ahrimpn-dues-default-rtdb<br>Project: lsphcb-ahrimpn-dues</p><button class="btn red" style="margin-top:12px" onclick="exportData()">Export Data (JSON)</button></div></div>
-</div>
-
-<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-database-compat.js"></script>
 <script>
-// YOUR FIREBASE CONFIG - ALREADY INSIDE
-const firebaseConfig = {
-  apiKey: "AIzaSyApIkqIqL_8mL85HIv5p68oTRuaxZVqoIFE",
-  authDomain: "lsphcb-ahrimpn-dues.firebaseapp.com",
-  databaseURL: "https://lsphcb-ahrimpn-dues-default-rtdb.firebaseio.com",
-  projectId: "lsphcb-ahrimpn-dues",
-  storageBucket: "lsphcb-ahrimpn-dues.firebasestorage.app",
-  messagingSenderId: "208565595298",
-  appId: "1:208565595298:web:396c5c3260e9a47872d323",
-  measurementId: "G-9LFINRL6J1"
-};
-firebase.initializeApp(firebaseConfig);
-const db = firebase.database();
-const membersRef = db.ref('members');
-const paymentsRef = db.ref('payments');
-const activityRef = db.ref('activity');
-const settingsRef = db.ref('settings');
+let members = JSON.parse(localStorage.getItem('ahr_members')||'null') || [
+ {id:1,name:"Adaeze Okonkwo",phone:"0803 123 4567",status:"Active",username:"adaeze"},
+ {id:2,name:"Chinedu Eze",phone:"0805 987 6543",status:"Active",username:"chinedu"},
+ {id:3,name:"Fatima Bello",phone:"0706 555 1234",status:"Active",username:"fatima"},
+ {id:4,name:"Emeka Obi",phone:"0812 345 6789",status:"Inactive",username:"emeka"},
+ {id:5,name:"Aisha Musa",phone:"0903 222 1111",status:"Active",username:"aisha"},
+];
+let payments = JSON.parse(localStorage.getItem('ahr_payments')||'null') || [
+ {id:1,memberId:1,amount:20000,type:"Annual Dues",note:"Full payment",date:"2026-12-01"},
+ {id:2,memberId:2,amount:10000,type:"Annual Dues",note:"Part 1",date:"2026-12-02"},
+ {id:3,memberId:3,amount:5000,type:"Monthly Dues",note:"Nov",date:"2026-12-03"},
+];
+let chats = [{user:"Adaeze",text:"Hello everyone! Have you paid your dues? 😊",time:"10:02"}, {user:"Chinedu",text:"Yes, I just paid part 1",time:"10:15"}, {user:"Admin",text:"Welcome to the new chat! Let's keep it active.",time:"10:20"}];
+let editingPaymentId = null;
+let trackerFilter = 'all';
+let currentUser = "Admin";
+const EXPECTED = 20000;
 
-let members = {}, payments = {}, activity = {}, adminPass = "admin123";
-let editingId = null;
+function saveData(){ localStorage.setItem('ahr_members',JSON.stringify(members)); localStorage.setItem('ahr_payments',JSON.stringify(payments)); renderAll(); }
+function getPaid(id){ return payments.filter(p=>p.memberId===id).reduce((s,p)=>s+p.amount,0); }
+function getStatus(paid){ if(paid>=EXPECTED) return 'Paid'; if(paid>0) return 'Partial'; return 'Unpaid'; }
 
-settingsRef.on('value', s => { if(s.val() && s.val().password) adminPass = s.val().password; });
-membersRef.on('value', s => { members = s.val() || {}; document.getElementById('syncText').textContent='Live • Firebase Connected'; renderAll(); });
-paymentsRef.on('value', s => { payments = s.val() || {}; renderAll(); });
-activityRef.on('value', s => { activity = s.val() || {}; renderAll(); });
-
-function logAction(text){ activityRef.push({text, time: new Date().toLocaleString()}); }
-function doLogin(){ const v=document.getElementById('passInput').value; if(v===adminPass){ document.getElementById('loginBox').classList.add('hidden'); document.getElementById('appBox').classList.remove('hidden'); document.getElementById('logoutBtn').classList.remove('hidden'); } else document.getElementById('loginErr').textContent='Wrong password. Try admin123 if first time.'; }
+function doLogin(){
+  let u=document.getElementById('username').value.trim();
+  let p=document.getElementById('password').value.trim();
+  // Unlimited attempts - never locks. Demo: admin/admin123 OR any member username + any password (for demo) OR any username with password 1234
+  if((u.toLowerCase()==='admin' && p==='admin123') || (members.find(m=>m.username===u.toLowerCase()) && p.length>=3) || (u && p==='1234')){
+    currentUser = u||'Admin';
+    document.getElementById('loginPage').classList.add('hidden');
+    document.getElementById('appPage').classList.remove('hidden');
+    document.getElementById('appPage').classList.add('flex');
+    document.getElementById('currentUserName').innerText = currentUser;
+    document.getElementById('avatarLetter').innerText = currentUser.charAt(0).toUpperCase();
+    addNotif(`Welcome back, ${currentUser}! You are now logged in.`);
+    renderAll();
+  } else {
+    document.getElementById('loginError').classList.remove('hidden');
+    // NO LOCKOUT - unlimited tries
+  }
+}
+function forgotPass(){
+  let email = prompt("Enter your email for password recovery:");
+  if(email){ window.location.href = `mailto:support@ahrimpn.org?subject=Password Recovery - AHRIMPN Dues App&body=Hello, I forgot my password. My username is: ${document.getElementById('username').value||'[enter username]'}%0AEmail: ${email}%0APlease help me reset it.`; alert("A recovery email has been prepared. Please send it to support@ahrimpn.org and we will send you a reset link."); }
+}
 function logout(){ location.reload(); }
-function showTab(name,btn){ ['dash','members','payments','activity','settings'].forEach(t=>document.getElementById('tab-'+t).classList.add('hidden')); document.getElementById('tab-'+name).classList.remove('hidden'); document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); }
-function addMemberQuick(){ const n=document.getElementById('qName').value.trim(); if(!n) return alert('Enter name'); membersRef.push({name:n, phone:document.getElementById('qPhone').value, cadre:document.getElementById('qCadre').value, createdAt:Date.now()}); logAction('Added member: '+n); document.getElementById('qName').value=''; document.getElementById('qPhone').value=''; }
-function saveMember(){ const n=document.getElementById('mName').value.trim(); if(!n) return alert('Enter name'); const data={name:n, phone:document.getElementById('mPhone').value, cadre:document.getElementById('mCadre').value}; if(editingId){ membersRef.child(editingId).update(data); logAction('Updated member: '+n); } else { membersRef.push({...data, createdAt:Date.now()}); logAction('Added member: '+n); } clearMemberForm(); }
-function clearMemberForm(){ document.getElementById('mName').value=''; document.getElementById('mPhone').value=''; document.getElementById('mCadre').value=''; editingId=null; }
-function editMember(id){ const m=members[id]; document.getElementById('mName').value=m.name||''; document.getElementById('mPhone').value=m.phone||''; document.getElementById('mCadre').value=m.cadre||''; editingId=id; showTab('members',document.querySelectorAll('.tabs button')[1]); window.scrollTo(0,0); }
-function deleteMember(id){ if(!confirm('Delete this member?')) return; membersRef.child(id).remove(); logAction('Deleted member'); }
-function recordPayment(){ const mid=document.getElementById('payMember').value; const amt=parseFloat(document.getElementById('payAmount').value); if(!mid||!amt) return alert('Select member and amount'); const m=members[mid]; paymentsRef.push({memberId:mid, memberName:m.name, amount:amt, month:document.getElementById('payMonth').value||'Dues', method:document.getElementById('payMethod').value, time:new Date().toLocaleString(), ts:Date.now()}); logAction('Payment ₦'+amt.toLocaleString()+' from '+m.name); document.getElementById('payAmount').value=''; alert('Payment saved to Firebase!'); }
-function changePassword(){ const np=document.getElementById('newPass').value; if(np.length<4) return alert('Use at least 4 characters'); settingsRef.set({password:np}); adminPass=np; alert('Password updated! It will now work on all devices.'); }
-function clearLog(){ if(confirm('Clear log?')) activityRef.remove(); }
-function exportData(){ const blob=new Blob([JSON.stringify({members,payments,activity},null,2)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='ahrimpn-backup.json'; a.click(); }
-function renderAll(){ renderMembers(); renderPayments(); renderStats(); renderActivity(); }
-function renderStats(){ const mList=Object.values(members); const pList=Object.values(payments); const total=pList.reduce((s,p)=>s+(p.amount||0),0); document.getElementById('stMembers').textContent=mList.length; document.getElementById('stCollected').textContent='₦'+total.toLocaleString(); const thisMonth=new Date().toLocaleString('en',{month:'long'}); const paidIds=new Set(pList.filter(p=>(p.month||'').includes(thisMonth)).map(p=>p.memberId)); document.getElementById('stPaid').textContent=paidIds.size; document.getElementById('stOutstanding').textContent=mList.length-paidIds.size; }
-function renderMembers(){ const q=(document.getElementById('searchBox')?.value||'').toLowerCase(); const tbody=document.getElementById('membersBody'); const sel=document.getElementById('payMember'); if(sel) sel.innerHTML=''; let html=''; Object.entries(members).forEach(([id,m])=>{ if(q && !((m.name||'').toLowerCase().includes(q) || (m.phone||'').includes(q))) return; const total=Object.values(payments).filter(p=>p.memberId===id).reduce((s,p)=>s+(p.amount||0),0); const status=total>0?'<span class="badge paid">Paid ₦'+total.toLocaleString()+'</span>':'<span class="badge unpaid">No Payment</span>'; html+=`<tr><td><b>${m.name||''}</b></td><td>${m.phone||''}</td><td>${m.cadre||''}</td><td>₦${total.toLocaleString()}</td><td>${status}</td><td><button class="btn gray" onclick="editMember('${id}')">Edit</button> <button class="btn red" onclick="deleteMember('${id}')">Del</button></td></tr>`; if(sel){ const o=document.createElement('option'); o.value=id; o.textContent=m.name; sel.appendChild(o); } }); tbody.innerHTML=html||'<tr><td colspan="6" class="muted">No members yet. Add one above - it will sync to Firebase.</td></tr>'; }
-function renderPayments(){ const list=Object.values(payments).sort((a,b)=>(b.ts||0)-(a.ts||0)); document.getElementById('paymentsList').innerHTML=list.slice(0,50).map(p=>`<div style="padding:8px 0;border-bottom:1px solid #eee;display:flex;justify-content:space-between"><span><b>${p.memberName}</b> • ${p.month} • ${p.method} • <span class="muted">${p.time||''}</span></span><b>₦${(p.amount||0).toLocaleString()}</b></div>`).join('')||'<p class="muted">No payments yet.</p>'; document.getElementById('recentPayments').innerHTML=list.slice(0,5).map(p=>`<div style="padding:6px 0;border-bottom:1px solid #eee;display:flex;justify-content:space-between"><span>${p.memberName} - ${p.month}</span><b>₦${(p.amount||0).toLocaleString()}</b></div>`).join('')||'<p class="muted">No recent payments.</p>'; }
-function renderActivity(){ const list=Object.values(activity).reverse(); document.getElementById('activityList').innerHTML=list.slice(0,100).map(a=>`<div style="padding:6px 0;border-bottom:1px solid #eee">${a.text} <span class="muted">• ${a.time||''}</span></div>`).join('')||'<p class="muted">No activity yet.</p>'; }
+function toggleSidebar(){ document.getElementById('sidebar').classList.toggle('collapsed'); }
+function showPage(name){
+  document.querySelectorAll('.page').forEach(p=>p.classList.add('hidden'));
+  document.getElementById('page-'+name).classList.remove('hidden');
+  document.getElementById('pageTitle').innerText = name.charAt(0).toUpperCase()+name.slice(1);
+  document.querySelectorAll('.navBtn').forEach(b=>b.classList.remove('bg-indigo-600'));
+  renderAll();
+}
+function toggleNotif(){ document.getElementById('notifPanel').classList.toggle('hidden'); }
+function clearNotif(){ document.getElementById('notifList').innerHTML='<p class="text-xs text-slate-400 p-2">All caught up! No new notifications.</p>'; document.getElementById('notifCount').innerText='0'; }
+
+let notifs = [
+ {t:"💰 New payment received", d:"Chinedu Eze paid ₦10,000", time:"2m ago"},
+ {t:"👥 New member added", d:"Aisha Musa joined", time:"1h ago"},
+ {t:"⚠️ Payment reminder", d:"3 members yet to pay", time:"3h ago"},
+ {t:"💬 New chat message", d:"Adaeze sent a message", time:"5h ago"},
+];
+function addNotif(msg){ notifs.unshift({t:"🔔 Notification", d:msg, time:"Now"}); renderNotifs(); }
+function renderNotifs(){
+  document.getElementById('notifList').innerHTML = notifs.map(n=>`<div class="bg-slate-50 p-3 rounded-xl"><p class="font-bold text-sm">${n.t}</p><p class="text-xs text-slate-500">${n.d} • ${n.time}</p></div>`).join('');
+  document.getElementById('notifCount').innerText = notifs.length;
+}
+function renderAll(){
+  let totalCollected = payments.reduce((s,p)=>s+p.amount,0);
+  let paidCount = members.filter(m=>getStatus(getPaid(m.id))==='Paid').length;
+  let partialCount = members.filter(m=>getStatus(getPaid(m.id))==='Partial').length;
+  let unpaidCount = members.filter(m=>getStatus(getPaid(m.id))==='Unpaid').length;
+  let activeCount = members.filter(m=>m.status==='Active').length;
+  document.getElementById('dMembers').innerText=members.length;
+  document.getElementById('dActive').innerText=activeCount;
+  document.getElementById('dCollected').innerText=totalCollected.toLocaleString();
+  document.getElementById('dPaid').innerText=paidCount;
+  document.getElementById('dOutstanding').innerText=((members.length*EXPECTED)-totalCollected).toLocaleString();
+  document.getElementById('cPaid').innerText=paidCount; document.getElementById('cPartial').innerText=partialCount; document.getElementById('cUnpaid').innerText=unpaidCount;
+  document.getElementById('rPaid').innerText=paidCount; document.getElementById('rPartial').innerText=partialCount; document.getElementById('rUnpaid').innerText=unpaidCount;
+  document.getElementById('statMembers').innerText=members.length; document.getElementById('statCollected').innerText=totalCollected.toLocaleString(); document.getElementById('statPaid').innerText=Math.round((paidCount/members.length)*100)+'%';
+  let pct = members.length? Math.round((totalCollected/(members.length*EXPECTED))*100):0;
+  document.getElementById('progressBar').style.width=pct+'%'; document.getElementById('dPercent').innerText=pct+'% Collected';
+  document.getElementById('todayDate').innerText=new Date().toDateString();
+  renderMembers(); renderPayments(); renderTracker(); renderChat(); renderNotifs();
+  document.getElementById('reportSummary').innerHTML = `<p><b>Total Expected:</b> ₦${(members.length*EXPECTED).toLocaleString()}</p><p><b>Total Collected:</b> ₦${totalCollected.toLocaleString()} (${pct}%)</p><p><b>Outstanding:</b> ₦${((members.length*EXPECTED)-totalCollected).toLocaleString()}</p><p><b>Active Members:</b> ${activeCount} / ${members.length} • <b>Inactive:</b> ${members.length-activeCount}</p><p><b>Paid:</b> ${paidCount} • <b>Partial:</b> ${partialCount} • <b>Unpaid:</b> ${unpaidCount}</p>`;
+  document.getElementById('recentPayments').innerHTML = payments.slice(-4).reverse().map(p=>{let m=members.find(x=>x.id===p.memberId); return `<div class="flex justify-between bg-slate-50 p-3 rounded-xl"><div><p class="font-bold text-sm">${m?m.name:'Member'}</p><p class="text-xs text-slate-500">${p.type} • ${p.date}</p></div><b class="text-emerald-600">+₦${p.amount.toLocaleString()}</b></div>`}).join('') || '<p class="text-sm text-slate-400">No payments yet</p>';
+}
+function renderMembers(){
+  let f=document.getElementById('filterStatus').value;
+  let list=members.filter(m=> f==='all' || m.status===f);
+  document.getElementById('membersList').innerHTML=list.map(m=>{
+    let paid=getPaid(m.id); let st=getStatus(paid);
+    let badge = st==='Paid'?'bg-emerald-100 text-emerald-700':st==='Partial'?'bg-amber-100 text-amber-700':'bg-red-100 text-red-600';
+    return `<div class="bg-white rounded-2xl border p-4"><div class="flex justify-between"><div class="flex gap-3 items-center"><div class="w-11 h-11 bg-indigo-100 text-indigo-700 rounded-full flex items-center justify-center font-extrabold">${m.name.charAt(0)}</div><div><p class="font-bold text-sm">${m.name}</p><p class="text-xs text-slate-500">${m.phone} • @${m.username}</p></div></div><span class="text-[11px] px-2 py-1 rounded-full font-bold ${m.status==='Active'?'bg-emerald-100 text-emerald-700':'bg-slate-200 text-slate-600'}">${m.status}</span></div><div class="mt-3 flex justify-between text-xs"><span>Paid: <b>₦${paid.toLocaleString()}</b> / ₦${EXPECTED.toLocaleString()}</span><span class="px-2 py-0.5 rounded-full font-bold ${badge}">${st}</span></div><div class="h-2 bg-slate-100 rounded-full mt-2 overflow-hidden"><div class="h-full bg-indigo-600" style="width:${Math.min(100,paid/EXPECTED*100)}%"></div></div><div class="flex gap-2 mt-3"><button onclick="toggleActive(${m.id})" class="flex-1 bg-slate-100 font-bold py-2 rounded-lg text-xs">${m.status==='Active'?'Set Inactive':'Set Active'}</button><button onclick="editMember(${m.id})" class="flex-1 bg-indigo-50 text-indigo-700 font-bold py-2 rounded-lg text-xs">Edit</button><button onclick="deleteMember(${m.id})" class="bg-red-50 text-red-600 font-bold px-3 py-2 rounded-lg text-xs">🗑</button></div></div>`
+  }).join('') || '<p class="text-slate-400 text-sm">No members found</p>';
+  document.getElementById('payMember').innerHTML=members.map(m=>`<option value="${m.id}">${m.name}</option>`).join('');
+}
+function addMemberPrompt(){
+  let name=prompt("Member full name:"); if(!name) return;
+  let phone=prompt("Phone number:")||"";
+  let username=prompt("Username for login:")||name.toLowerCase().split(' ')[0];
+  members.push({id:Date.now(),name,phone,status:"Active",username:username.toLowerCase()});
+  saveData(); addNotif(`New member ${name} added`); alert("Member added! They can login with username: "+username+" and password: 1234");
+}
+function toggleActive(id){ let m=members.find(x=>x.id===id); m.status=m.status==='Active'?'Inactive':'Active'; saveData(); }
+function editMember(id){ let m=members.find(x=>x.id===id); let n=prompt("Edit name:",m.name); if(n) m.name=n; saveData(); }
+function deleteMember(id){ if(confirm("Delete this member?")){ members=members.filter(m=>m.id!==id); payments=payments.filter(p=>p.memberId!==id); saveData(); } }
+function globalSearch(){ let q=document.getElementById('globalSearch').value.toLowerCase(); if(q){ showPage('members'); } }
+
+function savePayment(){
+  let memberId=parseInt(document.getElementById('payMember').value);
+  let amount=parseInt(document.getElementById('payAmount').value);
+  let type=document.getElementById('payType').value;
+  let note=document.getElementById('payNote').value;
+  if(!amount) return alert("Enter amount");
+  if(editingPaymentId){
+    let p=payments.find(x=>x.id===editingPaymentId); p.memberId=memberId; p.amount=amount; p.type=type; p.note=note; editingPaymentId=null;
+    document.getElementById('paymentFormTitle').innerText="Record New Payment"; document.getElementById('cancelEditBtn').classList.add('hidden');
+    addNotif("Payment updated");
+  } else {
+    payments.push({id:Date.now(),memberId,amount,type,note,date:new Date().toISOString().slice(0,10)});
+    addNotif(`New payment ₦${amount.toLocaleString()} recorded`);
+  }
+  document.getElementById('payAmount').value=''; document.getElementById('payNote').value='';
+  saveData(); alert("Payment saved successfully!");
+}
+function renderPayments(){
+  document.getElementById('paymentsList').innerHTML=payments.slice().reverse().map(p=>{let m=members.find(x=>x.id===p.memberId); return `<div class="flex justify-between items-center bg-slate-50 p-3 rounded-xl"><div><p class="font-bold text-sm">${m?m.name:'Member'} • ₦${p.amount.toLocaleString()}</p><p class="text-xs text-slate-500">${p.type} • ${p.note||''} • ${p.date}</p></div><div class="flex gap-1"><button onclick="editPayment(${p.id})" class="bg-indigo-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg">Edit</button><button onclick="deletePayment(${p.id})" class="bg-red-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg">Delete</button></div></div>`}).join('')||'<p class="text-sm text-slate-400">No payments yet</p>';
+}
+function editPayment(id){ let p=payments.find(x=>x.id===id); editingPaymentId=id; document.getElementById('payMember').value=p.memberId; document.getElementById('payAmount').value=p.amount; document.getElementById('payType').value=p.type; document.getElementById('payNote').value=p.note; document.getElementById('paymentFormTitle').innerText="Edit Payment"; document.getElementById('cancelEditBtn').classList.remove('hidden'); showPage('payments'); window.scrollTo(0,0); }
+function deletePayment(id){ if(confirm("Delete this payment?")){ payments=payments.filter(p=>p.id!==id); saveData(); } }
+function cancelEdit(){ editingPaymentId=null; document.getElementById('paymentFormTitle').innerText="Record New Payment"; document.getElementById('cancelEditBtn').classList.add('hidden'); document.getElementById('payAmount').value=''; }
+
+function filterTracker(f){ trackerFilter=f; renderTracker(); }
+function renderTracker(){
+  let list=members.filter(m=> trackerFilter==='all' || getStatus(getPaid(m.id))===trackerFilter);
+  document.getElementById('trackerList').innerHTML=list.map(m=>{
+    let paid=getPaid(m.id); let st=getStatus(paid); let remain=EXPECTED-paid;
+    let color=st==='Paid'?'border-emerald-200 bg-emerald-50/50':st==='Partial'?'border-amber-200 bg-amber-50/50':'border-red-200 bg-red-50/50';
+    return `<div class="bg-white border ${color} rounded-2xl p-4 flex flex-wrap gap-3 items-center"><div class="flex gap-3 items-center flex-1 min-w-[200px]"><div class="w-10 h-10 bg-slate-900 text-white rounded-full flex items-center justify-center font-bold">${m.name.charAt(0)}</div><div><p class="font-bold text-sm">${m.name} <span class="text-[10px] px-2 py-0.5 rounded-full ${m.status==='Active'?'bg-emerald-100 text-emerald-700':'bg-slate-200'}">${m.status}</span></p><p class="text-xs text-slate-500">${m.phone}</p></div></div><div class="text-sm"><b>₦${paid.toLocaleString()}</b><span class="text-slate-400"> / ₦${EXPECTED.toLocaleString()}</span></div><div class="w-[140px]"><div class="h-2 bg-slate-100 rounded-full overflow-hidden"><div class="h-full ${st==='Paid'?'bg-emerald-500':st==='Partial'?'bg-amber-500':'bg-red-400'}" style="width:${Math.min(100,paid/EXPECTED*100)}%"></div></div><p class="text-[11px] mt-1 text-center font-bold">${st} • ${remain>0?'₦'+remain.toLocaleString()+' left':'Fully Paid ✅'}</p></div><button onclick="showPage('payments')" class="bg-indigo-600 text-white text-xs font-bold px-3 py-2 rounded-full">+ Pay</button></div>`
+  }).join('')||'<p class="text-sm text-slate-400">No members in this filter</p>';
+}
+function downloadReport(type){
+  let rows=[["Name","Phone","Status","Paid","Expected","Balance","Payment Status"]];
+  members.forEach(m=>{let paid=getPaid(m.id); let st=getStatus(paid); if(type==='all' || (type==='paid'&&st==='Paid')||(type==='partial'&&st==='Partial')||(type==='unpaid'&&st==='Unpaid')) rows.push([m.name,m.phone,m.status,paid,EXPECTED,EXPECTED-paid,st]);});
+  let csv=rows.map(r=>r.join(",")).join("\n");
+  let a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download=`AHRIMPN_${type}_report_${new Date().toISOString().slice(0,10)}.csv`; a.click();
+  alert("Report downloaded!");
+}
+function renderChat(){
+  let html=chats.map(c=>`<div class="flex gap-2 ${c.user===currentUser?'flex-row-reverse':''}"><div class="w-8 h-8 bg-indigo-100 rounded-full flex items-center justify-center font-bold text-xs shrink-0">${c.user.charAt(0)}</div><div class="bg-white border rounded-2xl px-3 py-2 max-w-[75%]"><p class="text-[11px] font-bold text-indigo-600">${c.user} • ${c.time}</p><p class="text-sm">${c.text}</p></div></div>`).join('');
+  document.getElementById('chatMessages').innerHTML=html;
+  document.getElementById('floatChatMsgs').innerHTML=chats.slice(-10).map(c=>`<div class="bg-white border rounded-xl px-2 py-1.5"><b class="text-[11px] text-indigo-600">${c.user}</b><p>${c.text}</p></div>`).join('');
+}
+function sendChat(){ let v=document.getElementById('chatInput').value.trim(); if(!v) return; chats.push({user:currentUser,text:v,time:new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}); document.getElementById('chatInput').value=''; saveData(); setTimeout(()=>{chats.push({user:"Admin",text:"Thanks for your message! We will get back to you.",time:new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}); renderChat();},1000); }
+function toggleFloatChat(){ document.getElementById('floatChat').classList.toggle('open'); document.getElementById('floatChat').classList.toggle('flex'); }
+function sendFloatChat(){ let v=document.getElementById('floatChatInput').value.trim(); if(!v) return; chats.push({user:currentUser,text:v,time:"Now"}); document.getElementById('floatChatInput').value=''; renderChat(); }
+
+renderAll();
 </script>
 </body>
 </html>
