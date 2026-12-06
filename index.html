@@ -273,7 +273,9 @@ function selectChat(target){chatTarget=target;renderChat();renderChatList();}
 function getChatMessages(){if(chatTarget=='all')return chats.filter(c=>c.to=='all');return chats.filter(c=>(c.from==curUserId&&c.to==chatTarget)||(c.from==chatTarget&&c.to==curUserId));}
 function renderChat(){let cm=document.getElementById('chatMessages');if(!cm)return;let msgs=getChatMessages();let title=document.getElementById('chatTitle');if(title)title.innerText=chatTarget=='all'?'📢 Group Chat':`💬 Chat with ${users.find(u=>u.user.toLowerCase()==chatTarget)?.name||chatTarget}`;cm.innerHTML=msgs.map(c=>{let isMe=c.from==curUserId;let sender=users.find(u=>u.user.toLowerCase()==c.from)?.name||c.from;return `<div class="flex gap-2 ${isMe?'flex-row-reverse':''}"><div class="w-8 h-8 ${isMe?'bg-[#0E7A3E] text-white':'bg-slate-200'} rounded-full flex items-center justify-center font-bold text-xs shrink-0">${sender[0].toUpperCase()}</div><div class="${isMe?'bg-[#0E7A3E] text-white':'bg-white border'} rounded-2xl px-3 py-2 max-w-[75%]"><p class="text-[11px] font-bold ${isMe?'text-white/80':'text-emerald-700'}">${sender} • ${c.time}</p><p class="text-sm">${c.t}</p></div></div>`}).join('')||'<p class="text-sm text-slate-400 text-center mt-10">No messages yet.</p>';cm.scrollTop=cm.scrollHeight;}
 function sendChat(){let input=document.getElementById('chatInput');if(!input)return;let v=input.value.trim();if(!v)return;chats.push({from:curUserId,to:chatTarget,t:v,time:new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})});input.value='';input.focus();saveChatOnly();renderChat();renderChatList();}
-buildNav();
+function saveGeminiKey(){let k=document.getElementById('geminiKeyInput').value.trim();if(!k){alert('Paste key first');return;}localStorage.setItem('gemini_api_key',k);document.getElementById('geminiKeyStatus').textContent='✅ Saved! AI don ready.';document.getElementById('geminiKeyInput').value='';}
+function clearGeminiKey(){localStorage.removeItem('gemini_api_key');document.getElementById('geminiKeyStatus').textContent='Cleared.';}
+function getGeminiKey(){return localStorage.getItem('gemini_api_key')||'';}buildNav();
 document.getElementById('pages').innerHTML=`
 <section id="page-dashboard" class="page"><div id="dashStats" class="grid grid-cols-2 lg:grid-cols-5 gap-3"></div><div id="dashCounts" class="grid grid-cols-4 gap-3 mt-3"></div><div class="grid lg:grid-cols-3 gap-4 mt-4"><div class="lg:col-span-2 bg-white card border p-5"><div class="flex justify-between"><h3 class="font-black">Performance by District</h3><button onclick="downloadReport('all')" class="text-xs bg-slate-900 text-white px-3 py-1.5 rounded-full font-bold">⬇ Download</button></div><div id="districtTable" class="mt-3 overflow-x-auto"></div></div><div class="bg-white card border p-5"><h3 class="font-black">Top Defaulters</h3><div id="topDefaulters" class="mt-3 space-y-2"></div></div></div><div class="bg-white card border p-5 mt-4"><h3 class="font-black">Recent Payments</h3><div id="recentPayments" class="mt-3 space-y-2"></div></div></section>
 <section id="page-admin" class="page hidden"><h2 class="font-black text-2xl">🛡️ Administration</h2>
@@ -284,8 +286,50 @@ document.getElementById('pages').innerHTML=`
 <button onclick="saveGeminiKey()" class="mt-2 bg-slate-900 text-white font-bold px-5 py-2.5 rounded-xl text-sm">Save Key</button>
 <button onclick="clearGeminiKey()" class="mt-2 ml-2 bg-slate-100 font-bold px-4 py-2.5 rounded-xl text-sm">Clear</button>
 <p id="geminiKeyStatus" class="text-sm font-bold mt-2"></p>
+<div class="bg-white card border p-5 mt-4" style="border:2px solid #0F172A">
+<h3 class="font-black">🤖 AI Settings (Gemini - Free)</h3>
+<p class="text-sm text-slate-500">Paste your Gemini API Key here. E go stay for this phone only.</p>
+<input type="password" id="geminiKeyInput" placeholder="Paste Gemini API Key here" class="w-full border rounded-xl px-3 py-2.5 mt-2 bg-slate-50">
+<button onclick="saveGeminiKey()" class="mt-2 bg-slate-900 text-white font-bold px-5 py-2.5 rounded-xl text-sm">Save Key</button>
+<button onclick="clearGeminiKey()" class="mt-2 ml-2 bg-slate-100 font-bold px-4 py-2.5 rounded-xl text-sm">Clear</button>
+<p id="geminiKeyStatus" class="text-sm font-bold mt-2"></p>
 </div>
 
+<div class="flex gap-2 mt-4 flex-wrap">
+<button id="tabbtn-members" onclick="setAdminTab('members')" class="tab-btn bg-slate-900 text-white px-4 py-2 rounded-full text-sm font-bold">👥 Members</button>
+<button id="tabbtn-upload" onclick="setAdminTab('upload')" class="tab-btn bg-slate-100 px-4 py-2 rounded-full text-sm font-bold">⬆️ Upload Members</button>
+<button id="tabbtn-users" onclick="setAdminTab('users')" class="tab-btn bg-slate-100 px-4 py-2 rounded-full text-sm font-bold">👤 Accounts & Access</button>
+<button id="tabbtn-exco" onclick="setAdminTab('exco')" class="tab-btn bg-slate-100 px-4 py-2 rounded-full text-sm font-bold">⭐ Executives</button>
+</div>
+
+<div id="admin-tab-members" class="admin-tab bg-white card border p-5 mt-3">
+<h3 class="font-black">Members <span id="membersCountLabel"></span></h3>
+<input oninput="adminSearch=this.value;renderAdminMembers()" placeholder="🔍 Search members" class="w-full border rounded-full px-4 py-2.5 mt-3 bg-slate-50 font-bold text-sm">
+<div class="overflow-x-auto mt-3"><table class="text-sm min-w-[800px] w-full"><tbody id="membersList"></tbody></table></div>
+<button onclick="openMemberModal()" class="mt-3 bg-[#0E7A3E] text-white font-bold px-5 py-2.5 rounded-full text-sm">+ Add Member</button>
+</div>
+
+<div id="admin-tab-upload" class="admin-tab hidden bg-white card border p-5 mt-3">
+<h3 class="font-black">🤖 AI Upload Assistant <span class="text-xs bg-emerald-100 text-emerald-700 px-2 py-1 rounded-full">● ONLINE</span></h3>
+<p class="text-sm text-slate-500 mt-1">Upload Excel, AI go check duplicates and clean am.</p>
+<div id="aiChatBox" class="mt-3 space-y-2"></div>
+<input type="file" id="aiFileInput" accept=".xlsx,.xls,.csv" onchange="handleAIFile(event)" class="mt-3 w-full border rounded-xl px-3 py-2.5 bg-slate-50 text-sm font-bold">
+<div id="aiPreviewWrap" class="hidden mt-3"><div id="aiSummary" class="text-sm font-bold"></div><div id="aiPreviewList" class="mt-2 space-y-2"></div><button id="aiConfirmBtn" onclick="confirmAIUpload()" class="hidden mt-3 bg-[#0E7A3E] text-white font-bold px-5 py-2.5 rounded-full text-sm">Confirm Upload</button></div>
+</div>
+
+<div id="admin-tab-users" class="admin-tab hidden bg-white card border p-5 mt-3">
+<h3 class="font-black">Accounts & Access <span id="adminUsersCount"></span></h3>
+<div id="usersList" class="mt-3 space-y-2"></div>
+<button onclick="openUserModal()" class="mt-3 bg-slate-900 text-white font-bold px-5 py-2.5 rounded-full text-sm">+ Create Account</button>
+</div>
+
+<div id="admin-tab-exco" class="admin-tab hidden bg-white card border p-5 mt-3">
+<h3 class="font-black">Executives</h3>
+<div id="excoList" class="mt-3 space-y-2"></div>
+<div id="assignExecList" class="mt-3"></div>
+<div id="postsList" class="mt-3"></div>
+</div>
+</section>
 <div class="flex gap-2 mt-4 flex-wrap">
 <button id="tabbtn-members" onclick="setAdminTab('members')" class="tab-btn bg-slate-900 text-white px-4 py-2 rounded-full text-sm font-bold">👥 Members</button>
 <button id="tabbtn-upload" onclick="setAdminTab('upload')" class="tab-btn bg-slate-100 px-4 py-2 rounded-full text-sm font-bold">⬆️ Upload Members</button>
