@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AHRIMPN - LSPHCb Dues Management</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+body{background:#f1f5f9;color:#0f172a}
+header{background:#0f766e;color:#fff;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0}
+header h1{font-size:18px} header p{font-size:12px;opacity:.85}
+.btn{background:#0f766e;color:#fff;border:0;padding:10px 14px;border-radius:8px;cursor:pointer;font-weight:600}
+.btn.light{background:#fff;color:#0f766e} .btn.red{background:#dc2626} .btn.gray{background:#e2e8f0;color:#0f172a}
+.wrap{max-width:1100px;margin:0 auto;padding:16px}
+.card{background:#fff;border-radius:12px;padding:16px;box-shadow:0 1px 4px rgba(0,0,0,.06);margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px} @media(max-width:700px){.grid{grid-template-columns:repeat(2,1fr)}}
+.stat b{font-size:26px;display:block} .stat span{font-size:12px;color:#64748b}
+input,select{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;margin:6px 0}
+label{font-size:12px;font-weight:700;color:#475569}
+table{width:100%;border-collapse:collapse;font-size:14px} th{text-align:left;padding:10px;background:#f8fafc} td{padding:10px;border-top:1px solid #e2e8f0}
+.badge{padding:3px 8px;border-radius:20px;font-size:11px;font-weight:700} .paid{background:#dcfce7;color:#166534} .unpaid{background:#fee2e2;color:#991b1b} .part{background:#fef9c3;color:#854d0e}
+.tabs{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap} .tabs button{padding:9px 14px;border-radius:20px;border:1px solid #cbd5e1;background:#fff;cursor:pointer;font-weight:600} .tabs button.active{background:#0f766e;color:#fff;border-color:#0f766e}
+.hidden{display:none} .flex{display:flex;gap:10px;flex-wrap:wrap;align-items:center} .muted{color:#64748b;font-size:13px}
+#login{max-width:420px;margin:60px auto} #login h2{font-size:26px;margin-bottom:6px} .sync{font-size:12px} .sync i{width:8px;height:8px;border-radius:50%;background:#22c55e;display:inline-block;margin-right:5px}
+</style>
+</head>
+<body>
+<header>
+<div><h1>AHRIMPN • LSPHCb</h1><p>Dues Management System - Firebase Live</p></div>
+<div class="flex"><span class="sync"><i></i><span id="syncText">Connecting...</span></span><button class="btn light hidden" id="logoutBtn" onclick="logout()">Logout</button></div>
+</header>
+
+<!-- LOGIN -->
+<div class="wrap" id="loginBox">
+<div class="card" id="login">
+<h2>Welcome Back</h2><p class="muted">Login to manage members & dues. Data syncs live via Firebase.</p>
+<label>Admin Password</label><input type="password" id="passInput" placeholder="Enter password">
+<button class="btn" style="width:100%;margin-top:8px" onclick="doLogin()">Login to Dashboard</button>
+<p class="muted" style="margin-top:10px">First time? Default password is <b>admin123</b>. Change it in Settings after login - it will sync to all devices.</p>
+<p id="loginErr" style="color:#dc2626;font-size:13px;margin-top:8px"></p>
+</div>
+</div>
+
+<!-- APP -->
+<div class="wrap hidden" id="appBox">
+<div class="tabs">
+<button class="active" onclick="showTab('dash',this)">Dashboard</button>
+<button onclick="showTab('members',this)">Members</button>
+<button onclick="showTab('payments',this)">Payments / Dues</button>
+<button onclick="showTab('activity',this)">Activity Log</button>
+<button onclick="showTab('settings',this)">Settings</button>
+</div>
+
+<div id="tab-dash">
+<div class="grid">
+<div class="card stat"><span>Total Members</span><b id="stMembers">0</b></div>
+<div class="card stat"><span>Total Collected (₦)</span><b id="stCollected">₦0</b></div>
+<div class="card stat"><span>Paid This Month</span><b id="stPaid">0</b></div>
+<div class="card stat"><span>Outstanding</span><b id="stOutstanding">0</b></div>
+</div>
+<div class="card"><h3>Quick Add Member</h3><div class="flex"><input id="qName" placeholder="Full Name" style="flex:2"><input id="qPhone" placeholder="Phone" style="flex:1"><select id="qCadre" style="flex:1"><option>Health Records</option><option>Health Information</option><option>Medical Records</option><option>Other</option></select><button class="btn" onclick="addMemberQuick()">+ Add Member</button></div></div>
+<div class="card"><h3>Recent Payments</h3><div id="recentPayments"></div></div>
+</div>
+
+<div id="tab-members" class="hidden">
+<div class="card"><h3>Add / Edit Member</h3><input id="mName" placeholder="Full Name"><input id="mPhone" placeholder="Phone Number"><input id="mCadre" placeholder="Cadre / Department"><input id="mId" type="hidden"><button class="btn" onclick="saveMember()">Save Member</button> <button class="btn gray" onclick="clearMemberForm()">Clear</button></div>
+<div class="card"><input id="searchBox" placeholder="Search members by name or phone..." oninput="renderMembers()"><div style="overflow:auto"><table><thead><tr><th>Name</th><th>Phone</th><th>Cadre</th><th>Total Paid</th><th>Status</th><th>Action</th></tr></thead><tbody id="membersBody"></tbody></table></div></div>
+</div>
+
+<div id="tab-payments" class="hidden">
+<div class="card"><h3>Record Payment</h3><label>Member</label><select id="payMember"></select><label>Amount (₦)</label><input id="payAmount" type="number" placeholder="e.g. 5000"><label>Month / Purpose</label><input id="payMonth" placeholder="e.g. December 2026 Dues"><label>Method</label><select id="payMethod"><option>Cash</option><option>Transfer</option><option>POS</option></select><button class="btn" onclick="recordPayment()" style="margin-top:8px">Save Payment to Firebase</button></div>
+<div class="card"><h3>All Payments</h3><div id="paymentsList"></div></div>
+</div>
+
+<div id="tab-activity" class="hidden"><div class="card"><h3>Activity Log</h3><div id="activityList"></div><button class="btn gray" onclick="clearLog()">Clear Log</button></div></div>
+
+<div id="tab-settings" class="hidden"><div class="card"><h3>Settings - Synced via Firebase</h3><label>Change Admin Password</label><input type="password" id="newPass" placeholder="New password"><button class="btn" onclick="changePassword()">Update Password (Syncs to all devices)</button><p class="muted" style="margin-top:10px">Database: lsphcb-ahrimpn-dues-default-rtdb<br>Project: lsphcb-ahrimpn-dues</p><button class="btn red" style="margin-top:12px" onclick="exportData()">Export Data (JSON)</button></div></div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-database-compat.js"></script>
+<script>
+// YOUR FIREBASE CONFIG - ALREADY INSIDE
+const firebaseConfig = {
+  apiKey: "AIzaSyApIkqIqL_8mL85HIv5p68oTRuaxZVqoIFE",
+  authDomain: "lsphcb-ahrimpn-dues.firebaseapp.com",
+  databaseURL: "https://lsphcb-ahrimpn-dues-default-rtdb.firebaseio.com",
+  projectId: "lsphcb-ahrimpn-dues",
+  storageBucket: "lsphcb-ahrimpn-dues.firebasestorage.app",
+  messagingSenderId: "208565595298",
+  appId: "1:208565595298:web:396c5c3260e9a47872d323",
+  measurementId: "G-9LFINRL6J1"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+const membersRef = db.ref('members');
+const paymentsRef = db.ref('payments');
+const activityRef = db.ref('activity');
+const settingsRef = db.ref('settings');
+
+let members = {}, payments = {}, activity = {}, adminPass = "admin123";
+let editingId = null;
+
+settingsRef.on('value', s => { if(s.val() && s.val().password) adminPass = s.val().password; });
+membersRef.on('value', s => { members = s.val() || {}; document.getElementById('syncText').textContent='Live • Firebase Connected'; renderAll(); });
+paymentsRef.on('value', s => { payments = s.val() || {}; renderAll(); });
+activityRef.on('value', s => { activity = s.val() || {}; renderAll(); });
+
+function logAction(text){ activityRef.push({text, time: new Date().toLocaleString()}); }
+function doLogin(){ const v=document.getElementById('passInput').value; if(v===adminPass){ document.getElementById('loginBox').classList.add('hidden'); document.getElementById('appBox').classList.remove('hidden'); document.getElementById('logoutBtn').classList.remove('hidden'); } else document.getElementById('loginErr').textContent='Wrong password. Try admin123 if first time.'; }
+function logout(){ location.reload(); }
+function showTab(name,btn){ ['dash','members','payments','activity','settings'].forEach(t=>document.getElementById('tab-'+t).classList.add('hidden')); document.getElementById('tab-'+name).classList.remove('hidden'); document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); }
+function addMemberQuick(){ const n=document.getElementById('qName').value.trim(); if(!n) return alert('Enter name'); membersRef.push({name:n, phone:document.getElementById('qPhone').value, cadre:document.getElementById('qCadre').value, createdAt:Date.now()}); logAction('Added member: '+n); document.getElementById('qName').value=''; document.getElementById('qPhone').value=''; }
+function saveMember(){ const n=document.getElementById('mName').value.trim(); if(!n) return alert('Enter name'); const data={name:n, phone:document.getElementById('mPhone').value, cadre:document.getElementById('mCadre').value}; if(editingId){ membersRef.child(editingId).update(data); logAction('Updated member: '+n); } else { membersRef.push({...data, createdAt:Date.now()}); logAction('Added member: '+n); } clearMemberForm(); }
+function clearMemberForm(){ document.getElementById('mName').value=''; document.getElementById('mPhone').value=''; document.getElementById('mCadre').value=''; editingId=null; }
+function editMember(id){ const m=members[id]; document.getElementById('mName').value=m.name||''; document.getElementById('mPhone').value=m.phone||''; document.getElementById('mCadre').value=m.cadre||''; editingId=id; showTab('members',document.querySelectorAll('.tabs button')[1]); window.scrollTo(0,0); }
+function deleteMember(id){ if(!confirm('Delete this member?')) return; membersRef.child(id).remove(); logAction('Deleted member'); }
+function recordPayment(){ const mid=document.getElementById('payMember').value; const amt=parseFloat(document.getElementById('payAmount').value); if(!mid||!amt) return alert('Select member and amount'); const m=members[mid]; paymentsRef.push({memberId:mid, memberName:m.name, amount:amt, month:document.getElementById('payMonth').value||'Dues', method:document.getElementById('payMethod').value, time:new Date().toLocaleString(), ts:Date.now()}); logAction('Payment ₦'+amt.toLocaleString()+' from '+m.name); document.getElementById('payAmount').value=''; alert('Payment saved to Firebase!'); }
+function changePassword(){ const np=document.getElementById('newPass').value; if(np.length<4) return alert('Use at least 4 characters'); settingsRef.set({password:np}); adminPass=np; alert('Password updated! It will now work on all devices.'); }
+function clearLog(){ if(confirm('Clear log?')) activityRef.remove(); }
+function exportData(){ const blob=new Blob([JSON.stringify({members,payments,activity},null,2)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='ahrimpn-backup.json'; a.click(); }
+function renderAll(){ renderMembers(); renderPayments(); renderStats(); renderActivity(); }
+function renderStats(){ const mList=Object.values(members); const pList=Object.values(payments); const total=pList.reduce((s,p)=>s+(p.amount||0),0); document.getElementById('stMembers').textContent=mList.length; document.getElementById('stCollected').textContent='₦'+total.toLocaleString(); const thisMonth=new Date().toLocaleString('en',{month:'long'}); const paidIds=new Set(pList.filter(p=>(p.month||'').includes(thisMonth)).map(p=>p.memberId)); document.getElementById('stPaid').textContent=paidIds.size; document.getElementById('stOutstanding').textContent=mList.length-paidIds.size; }
+function renderMembers(){ const q=(document.getElementById('searchBox')?.value||'').toLowerCase(); const tbody=document.getElementById('membersBody'); const sel=document.getElementById('payMember'); if(sel) sel.innerHTML=''; let html=''; Object.entries(members).forEach(([id,m])=>{ if(q && !((m.name||'').toLowerCase().includes(q) || (m.phone||'').includes(q))) return; const total=Object.values(payments).filter(p=>p.memberId===id).reduce((s,p)=>s+(p.amount||0),0); const status=total>0?'<span class="badge paid">Paid ₦'+total.toLocaleString()+'</span>':'<span class="badge unpaid">No Payment</span>'; html+=`<tr><td><b>${m.name||''}</b></td><td>${m.phone||''}</td><td>${m.cadre||''}</td><td>₦${total.toLocaleString()}</td><td>${status}</td><td><button class="btn gray" onclick="editMember('${id}')">Edit</button> <button class="btn red" onclick="deleteMember('${id}')">Del</button></td></tr>`; if(sel){ const o=document.createElement('option'); o.value=id; o.textContent=m.name; sel.appendChild(o); } }); tbody.innerHTML=html||'<tr><td colspan="6" class="muted">No members yet. Add one above - it will sync to Firebase.</td></tr>'; }
+function renderPayments(){ const list=Object.values(payments).sort((a,b)=>(b.ts||0)-(a.ts||0)); document.getElementById('paymentsList').innerHTML=list.slice(0,50).map(p=>`<div style="padding:8px 0;border-bottom:1px solid #eee;display:flex;justify-content:space-between"><span><b>${p.memberName}</b> • ${p.month} • ${p.method} • <span class="muted">${p.time||''}</span></span><b>₦${(p.amount||0).toLocaleString()}</b></div>`).join('')||'<p class="muted">No payments yet.</p>'; document.getElementById('recentPayments').innerHTML=list.slice(0,5).map(p=>`<div style="padding:6px 0;border-bottom:1px solid #eee;display:flex;justify-content:space-between"><span>${p.memberName} - ${p.month}</span><b>₦${(p.amount||0).toLocaleString()}</b></div>`).join('')||'<p class="muted">No recent payments.</p>'; }
+function renderActivity(){ const list=Object.values(activity).reverse(); document.getElementById('activityList').innerHTML=list.slice(0,100).map(a=>`<div style="padding:6px 0;border-bottom:1px solid #eee">${a.text} <span class="muted">• ${a.time||''}</span></div>`).join('')||'<p class="muted">No activity yet.</p>'; }
+</script>
+</body>
+</html>
