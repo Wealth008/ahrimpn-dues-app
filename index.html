@@ -280,17 +280,9 @@ document.getElementById('pages').innerHTML=`
 <h3>🤖 AI Settings (Gemini - Free)</h3>
 <p>Paste your Gemini API Key here. E go stay for this phone only.</p>
 <input type="password" id="geminiKeyInput" placeholder="Paste Gemini API Key here" style="width:100%;padding:10px;border:1px solid #ccc;border-radius:8px">
-<button onclick="saveGeminiKey()" style="margin-top:8px;padding:10px 14px;background:#0F172A;color:white;border-radius:8px">Save Key</button>
+<button onclick="localStorage.setItem('gemini_api_key',document.getElementById('geminiKeyInput').value.trim());document.getElementById('geminiKeyStatus').textContent='✅ Saved! AI don ready.';document.getElementById('geminiKeyInput').value='';" style="margin-top:8px;padding:10px 14px;background:#0F172A;color:white;border-radius:8px">Save Key</button>
 <p id="geminiKeyStatus"></p>
 </div>
-<script>
-function saveGeminiKey(){
-let k=document.getElementById('geminiKeyInput').value.trim();
-if(!k){alert('Paste key first');return;}
-localStorage.setItem('gemini_api_key',k);
-document.getElementById('geminiKeyStatus').textContent='✅ Saved! AI don ready.';
-document.getElementById('geminiKeyInput').value='';
-}
 function getGeminiKey(){return localStorage.getItem('gemini_api_key')||'';}
 </script>
 <div class="flex gap-2 mt-4 flex-wrap"><button id="tabbtn-members" onclick="setAdminTab('members')" class="tab-btn">👥 Members</button><button id="tabbtn-upload" onclick="setAdminTab('upload')" class="tab-btn">🤖 Upload Members</button><button id="tabbtn-accounts" onclick="setAdminTab('accounts')" class="tab-btn">🔐 Accounts & Access</button><button id="tabbtn-executive" onclick="setAdminTab('executive')" class="tab-btn">⭐ Assign Executive</button></div>
