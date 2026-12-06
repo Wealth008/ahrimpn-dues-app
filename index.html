@@ -43,30 +43,65 @@ function spreadPayment(member,totalAmount,startIdx){return spreadPaymentWithBack
 
 // ============ AI ASSISTANT FOR UPLOAD ============
 function aiCleanName(s){if(!s)return "";let t=String(s).trim().replace(/\s+/g,' ').toUpperCase();t=t.replace(/[^A-Z\s'\-]/g,'');return t;}
-function aiCleanPhone(s){if(!s)return "";let t=String(s).replace(/\D/g,'');if(t.startsWith('234'))t='0'+t.slice(3);if(t.length==10&&t.startsWith('8'))t='0'+t;if(t.length==11&&t.startsWith('0'))return t;return t;}
-function aiCleanDistrict(s){if(!s)return "DISTRICT 1";let t=String(s).toUpperCase().trim();if(t.includes('PHC')||t=='PHCB')return "PHCB";let m=t.match(/(\d)/);if(m)return "DISTRICT "+m[1];if(t.includes('ONE'))return "DISTRICT 1";if(t.includes('TWO'))return "DISTRICT 2";if(t.includes('THREE'))return "DISTRICT 3";if(t.includes('FOUR'))return "DISTRICT 4";if(t.includes('FIVE'))return "DISTRICT 5";if(t.includes('SIX'))return "DISTRICT 6";return "DISTRICT 1";}
+function aiCleanPhone(s){
+  if(s==null) return "";
+  let raw=String(s).trim();
+  // If two numbers like 0803.../0701..., take first
+  if(raw.includes('/')) raw=raw.split('/')[0];
+  if(raw.includes(',')) raw=raw.split(',')[0];
+  let t=raw.replace(/\D/g,'');
+  if(t.startsWith('234')) t='0'+t.slice(3);
+  if(t.length==10) t='0'+t; // 9093142741 -> 09093142741
+  if(t.length==11 && t.startsWith('0')) return t;
+  return t;
+}
+function aiCleanCadreFromDesignation(s){
+  if(!s) return "Technician";
+  let t=String(s).toUpperCase();
+  if(t.includes('PRINCIPAL')) return "Principal & above";
+  if(t.includes('SENIOR') && t.includes('TECHNOLOGIST')) return "Senior Technologist";
+  if(t.includes('TECHNOLOGIST')) return "Technologist";
+  if(t.includes('HIGHER')) return "Higher Technician";
+  if(t.includes('SENIOR')) return "Senior Technician";
+  if(t.includes('OFFICER')) return "Officer";
+  if(t.includes('TECHNICIAN')||t.includes('TECH')) return "Technician";
+  return "Technician";
+}function aiCleanDistrict(s){if(!s)return "DISTRICT 1";let t=String(s).toUpperCase().trim();if(t.includes('PHC')||t=='PHCB')return "PHCB";let m=t.match(/(\d)/);if(m)return "DISTRICT "+m[1];if(t.includes('ONE'))return "DISTRICT 1";if(t.includes('TWO'))return "DISTRICT 2";if(t.includes('THREE'))return "DISTRICT 3";if(t.includes('FOUR'))return "DISTRICT 4";if(t.includes('FIVE'))return "DISTRICT 5";if(t.includes('SIX'))return "DISTRICT 6";return "DISTRICT 1";}
 function aiCleanCadre(s){if(!s)return "Technician";let t=String(s).toLowerCase();if(t.includes('principal'))return "Principal & above";if(t.includes('senior technologist'))return "Senior Technologist";if(t.includes('technologist'))return "Technologist";if(t.includes('senior tech'))return "Senior Technician";if(t.includes('higher'))return "Higher Technician";if(t.includes('officer'))return "Officer";if(t.includes('technician'))return "Technician";return "Technician";}
 function aiCleanPost(s){if(!s)return "";let t=String(s).trim().toUpperCase();if(!t||t=='-'||t=='NONE')return "";if(t.includes('DISTRICT HEAD')||t=='DH')return "DISTRICT HEAD";if(t.includes('CHAIR'))return "CHAIRMAN";if(t.includes('VICE'))return "VICE CHAIRMAN";if(t.includes('GEN')&&t.includes('SEC'))return "GEN. SECRETARY";if(t.includes('ASST')&&t.includes('SEC'))return "ASST. SECRETARY";if(t.includes('TREAS'))return "TREASURER";if(t.includes('FINANCIAL'))return "FINANCIAL SECRETARY";if(t.includes('PUBLIC')||t.includes('PRO'))return "PUBLIC RELATIONS OFFICER";if(t.includes('WELFARE'))return "WELFARE OFFICER";if(t.includes('AUDIT'))return "AUDITOR";return t;}
 function aiAnalyzeRow(raw, idx){
-  let nameRaw=raw.Name||raw.name||raw.NAME||raw['Full Name']||raw['FULL NAME']||"";
-  let idRaw=raw.ID||raw.Id||raw.id||raw['Oracle ID']||raw['ORACLE ID']||raw['Oracle No']||"";
-  let phoneRaw=raw.Phone||raw.phone||raw.PHONE||raw['Phone Number']||"";
-  let distRaw=raw.District||raw.district||raw.DISTRICT||raw['DIST']||"";
-  let cadreRaw=raw.Cadre||raw.cadre||raw.CADRE||"";
-  let statusRaw=raw.Status||raw.status||raw.STATUS||"Active";
-  let postRaw=raw.Post||raw.post||raw.POST||raw['Position']||"";
-  let name=aiCleanName(nameRaw);let phone=aiCleanPhone(phoneRaw);let district=aiCleanDistrict(distRaw);let cadre=aiCleanCadre(cadreRaw);let post=aiCleanPost(postRaw);let status=String(statusRaw).toLowerCase().includes('inact')?'Inactive':'Active';
-  let issues=[];let fixes=[];
-  if(!name){issues.push("Missing name");} if(String(nameRaw).trim()!==name&&name)fixes.push(`Name: "${nameRaw}" → "${name}"`);
-  if(!idRaw){issues.push("Missing ID - will auto-generate");} if(phoneRaw&&phone.length!==11)issues.push(`Phone "${phoneRaw}" looks incomplete (${phone.length} digits)`);
-  if(String(distRaw).toUpperCase().trim()!==district)fixes.push(`District: "${distRaw}" → "${district}"`);
-  if(post&&!settings.posts.includes(post))fixes.push(`New post found: "${post}" - will be created`);
-  let isDup=false;if(idRaw&&members.find(m=>String(m.id)==String(idRaw).trim())){isDup=true;issues.push("Duplicate ID - already in system");}
-  // Duplicate name check
-  if(name&&members.find(m=>m.name==name&&String(m.id)!=String(idRaw).trim())){issues.push("Same name already exists - check ID");}
-  return {idx,name,id:String(idRaw).trim()||"",phone,district,cadre,status,post,issues,fixes,isDup,rawName:String(nameRaw)};
+  // This function now works with NORMALIZED keys: Name, ID, Phone, District, Cadre, Post, Months
+  let nameRaw = raw.Name || "";
+  let idRaw = raw.ID || "";
+  let phoneRaw = raw.Phone || "";
+  let distRaw = raw.District || "";
+  let cadreRaw = raw.Cadre || "";
+  let postRaw = raw.Post || raw.PHC || "";
+  let monthsRaw = raw.Months || [0,0,0,0,0,0,0,0,0,0,0,0];
+
+  let name = aiCleanName(nameRaw);
+  let phone = aiCleanPhone(phoneRaw);
+  let district = aiCleanDistrict(distRaw);
+  let cadre = aiCleanCadreFromDesignation(cadreRaw);
+  let post = aiCleanPost(postRaw);
+  // PHC is not a Post, keep it as Post only if it looks like executive post, else keep PHC name in post field empty
+  if(postRaw && !settings.posts.includes(post) && String(postRaw).length>3 && !String(postRaw).toUpperCase().includes('PHC')){
+    // keep as is
+  } else if(String(postRaw).toUpperCase().includes('PHC')){
+    post = ""; // PHC na facility, no be executive post
+  }
+  let status = "Active";
+  let issues=[]; let fixes=[];
+  if(!name) issues.push("Missing name");
+  if(!idRaw) issues.push("Missing Oracle No - will auto-generate");
+  if(phoneRaw && phone.length!==11) issues.push(`Phone "${phoneRaw}" incomplete`);
+  if(nameRaw && String(nameRaw).trim()!==name && name) fixes.push(`Name cleaned`);
+  let isDup=false;
+  if(idRaw && members.find(m=>String(m.id)==String(idRaw).trim())){ isDup=true; issues.push("Duplicate Oracle No - already in system"); }
+  if(name && members.find(m=>m.name==name && String(m.id)!=String(idRaw).trim())) issues.push("Same name already exists - check ID");
+  return {idx,name,id:String(idRaw).trim()||"",phone,district,cadre,status,post,months:monthsRaw,issues,fixes,isDup,rawName:String(nameRaw)};
 }
-function aiAddMessage(text, isAI=true){
+  function aiAddMessage(text, isAI=true){
   let box=document.getElementById('aiChatBox');
   if(!box) return;
   let div=document.createElement('div');
@@ -76,65 +111,109 @@ function aiAddMessage(text, isAI=true){
   box.scrollTop=box.scrollHeight;
 }function aiAsk(question){let q=(question||"").toLowerCase();if(q.includes('how many')||q.includes('total')){aiAddMessage(`I found <b>${aiPending.length}</b> members in your file. <b>${aiPending.filter(x=>!x.isDup&&x.issues.length==0).length}</b> are clean, <b>${aiPending.filter(x=>x.isDup).length}</b> duplicates, <b>${aiPending.filter(x=>x.issues.length>0&&!x.isDup).length}</b> need your eye.`);return;}if(q.includes('duplicate')){aiAddMessage(`Duplicates are members wey their Oracle ID don already dey. I go skip them so you no go get double members. You fit still see them for preview.`);return;}if(q.includes('district head')||q.includes('executive')){aiAddMessage(`Yes — if Post = DISTRICT HEAD, CHAIRMAN etc, I go mark them as Executive automatically. Dem go show for Administration → Assign Executive.`);return;}if(q.includes('phone')){aiAddMessage(`I don clean phones: I remove spaces, add 0 if e miss, and flag any number wey no be 11 digits. Fix those ones before you confirm.`);return;}if(q.includes('fix')||q.includes('clean')){aiAddMessage(`I don already clean names (CAPS), districts (D5 → DISTRICT 5), cadres and posts. Check the Fixes column for preview — you no need do am manually.`);return;}aiAddMessage(`I fit help you with this upload. Try ask: <b>“How many duplicates?”</b> • <b>“What did you fix?”</b> • <b>“Who are District Heads?”</b>`);}
 function handleAIUpload(e){
-  let f=e.target.files[0];
-  if(!f) return;
+  let f=e.target.files[0]; if(!f) return;
   let reader=new FileReader();
   reader.onload=function(ev){
     try{
       let wb=XLSX.read(ev.target.result,{type:'array'});
-      let ws=wb.Sheets[wb.SheetNames[0]];
+      // 1. Pick correct sheet: prefer sheet wey get current year or "2026", else first sheet with ORACLE
+      let sheetName = wb.SheetNames.find(n=>String(n).includes(String(settings.year))) || wb.SheetNames[0];
+      // Check each sheet for ORACLE header, pick best one
+      for(let n of wb.SheetNames){
+        let wsTmp=wb.Sheets[n];
+        let rowsTmp=XLSX.utils.sheet_to_json(wsTmp,{header:1, defval:""});
+        let hasOracle=rowsTmp.some(r=>r.some(c=>String(c).toUpperCase().includes('ORACLE')||String(c).toUpperCase().includes('FULL NAMES')));
+        if(hasOracle){ sheetName=n; break; }
+      }
+      let ws=wb.Sheets[sheetName];
       let allRows=XLSX.utils.sheet_to_json(ws,{header:1, defval:""});
-      // Find header row - the row wey get Name / ID inside
-      let headerIdx=allRows.findIndex(r=>r.some(c=>String(c).toLowerCase().includes('name')||String(c).toLowerCase().includes('oracle')||String(c).toLowerCase().includes('id')));
+
+      // 2. Find header row - scan all rows for ORACLE + FULL NAMES / NAME
+      let headerIdx=-1;
+      for(let i=0;i<Math.min(15, allRows.length);i++){
+        let rowStr=allRows[i].map(c=>String(c).toUpperCase()).join(' | ');
+        if(rowStr.includes('ORACLE') && (rowStr.includes('FULL NAMES')||rowStr.includes('NAME'))){ headerIdx=i; break; }
+        if(rowStr.includes('FULL NAMES') && rowStr.includes('PHONE')){ headerIdx=i; break; }
+      }
       if(headerIdx==-1) headerIdx=0;
-      let headers=allRows[headerIdx].map(h=>String(h).trim());
-      let dataRows=allRows.slice(headerIdx+1).filter(r=>r.some(c=>String(c).trim()!==""));
-      let data=dataRows.map(r=>{
-        let obj={};
-        headers.forEach((h,i)=>{ obj[h]=r[i]||""; });
-        return obj;
+      let headers=allRows[headerIdx].map(h=>String(h||"").trim());
+
+      // 3. Build column map by MEANING, not position
+      let colMap={};
+      headers.forEach((h,i)=>{
+        let kk=h.toLowerCase().replace(/[^a-z]/g,'');
+        if(kk.includes('oracle')||kk=='staffno'||kk=='staffnumber'||kk=='employeeno') colMap.ID=i;
+        else if(kk.includes('fullname')||kk.includes('fullnames')||(kk.includes('name')&&!kk.includes('surname')&&!kk.includes('firstname'))) colMap.Name=i;
+        else if(kk.includes('surname')) colMap.Surname=i;
+        else if(kk.includes('firstname')) colMap.FirstName=i;
+        else if(kk.includes('middlename')||kk.includes('othername')) colMap.MiddleName=i;
+        else if(kk.includes('phone')||kk.includes('gsm')||kk.includes('mobile')) colMap.Phone=i;
+        else if(kk.includes('district')&&!kk.includes('head')) colMap.District=i;
+        else if(kk.includes('designation')||kk.includes('cadre')||kk.includes('presentdesignation')||kk.includes('rank')||kk.includes('grade')) colMap.Cadre=i;
+        else if(kk.includes('phc')||kk.includes('facility')) colMap.PHC=i;
+        else if(kk.includes('post')||kk.includes('position')||kk.includes('office')) colMap.Post=i;
+        else if(kk.includes('lga')||kk.includes('lcda')) colMap.LGA=i;
+        // Months - JAN, FEB, MARCH etc
+        let monthNames=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+        monthNames.forEach((mn,mi)=>{
+          if(kk==mn||kk==mn+'uary'||kk=='march'||kk=='april'||kk=='june'||kk=='july'||kk=='august'||kk=='september'||kk=='october'||kk=='november'||kk=='december'){
+            if(!colMap.Months) colMap.Months={};
+            colMap.Months[mi]=i;
+          }
+        });
       });
-      if(!data.length){ alert("File is empty. Check say your Excel get rows under the header."); return; }
-      let box=document.getElementById('aiChatBox');
-      if(box) box.innerHTML='';
-      aiAddMessage(`I don read your file — <b>${data.length} rows</b> found. Make I check am...`);
+      // Fallback: if no Name column but Surname+FirstName exist, use them
+      if(colMap.Name==null && colMap.Surname!=null) colMap.Name=colMap.Surname;
+
+      let dataRows=allRows.slice(headerIdx+1).filter(r=>r.some(c=>String(c).trim()!==""));
+      // Filter out total/footer rows
+      dataRows=dataRows.filter(r=>{
+        let firstText=String(r[colMap.Name]||r[2]||"").toUpperCase();
+        return !firstText.includes('TOTAL') && !firstText.includes('GRAND') && !firstText.includes('LAGOS STATE');
+      });
+
+      let box=document.getElementById('aiChatBox'); if(box) box.innerHTML='';
+      aiAddMessage(`I don read your file — Sheet <b>${sheetName}</b>, header for Row <b>${headerIdx+1}</b>: <b>${headers.filter(Boolean).slice(0,5).join(' • ')}</b>...<br>Found <b>${dataRows.length} rows</b>. Make I check am...`);
+
       setTimeout(()=>{
-        // Try to map ANY header variation
-        aiPending=data.map((r,i)=>{
-          let norm={};
-          Object.keys(r).forEach(k=>{
-            let kk=String(k).toLowerCase().replace(/[^a-z]/g,'');
-            if(kk.includes('name')||kk=='fullname'||kk=='names') norm.Name=r[k];
-            if(kk.includes('oracle')||kk=='id'||kk=='staffid'||kk=='employeeno'||kk=='no') norm.ID=r[k];
-            if(kk.includes('phone')||kk.includes('gsm')||kk.includes('mobile')||kk.includes('tel')) norm.Phone=r[k];
-            if(kk.includes('district')||kk.includes('dist')||kk.includes('lga')) norm.District=r[k];
-            if(kk.includes('cadre')||kk.includes('grade')||kk.includes('rank')) norm.Cadre=r[k];
-            if(kk.includes('status')||kk.includes('active')) norm.Status=r[k];
-            if(kk.includes('post')||kk.includes('position')||kk.includes('office')||kk.includes('designation')) norm.Post=r[k];
-          });
-          return aiAnalyzeRow(norm,i);
+        aiPending=dataRows.map((r,i)=>{
+          let nameVal = colMap.Name!=null ? r[colMap.Name] : "";
+          if(colMap.Surname!=null && colMap.FirstName!=null){
+            nameVal=[r[colMap.Surname], r[colMap.FirstName], colMap.MiddleName!=null?r[colMap.MiddleName]:""].filter(Boolean).join(' ');
+          }
+          let months=[0,0,0,0,0,0,0,0,0,0,0,0];
+          if(colMap.Months){
+            for(let mi=0;mi<12;mi++){ if(colMap.Months[mi]!=null) months[mi]=parseFloat(r[colMap.Months[mi]])||0; }
+          }
+          return aiAnalyzeRow({
+            Name:nameVal,
+            ID: colMap.ID!=null? r[colMap.ID] : "",
+            Phone: colMap.Phone!=null? r[colMap.Phone] : "",
+            District: colMap.District!=null? r[colMap.District] : "",
+            Cadre: colMap.Cadre!=null? r[colMap.Cadre] : "",
+            Post: colMap.Post!=null? r[colMap.Post] : "",
+            PHC: colMap.PHC!=null? r[colMap.PHC] : "",
+            Months: months
+          }, i);
         }).filter(x=>x.name||x.id);
-        if(!aiPending.length){
-          aiAddMessage(`Hmm, I see rows but I no fit find Name/ID column. Make sure your first row get <b>Name</b> and <b>ID</b>. Try download Template and copy your data inside am.`);
-          return;
-        }
+
+        if(!aiPending.length){ aiAddMessage(`I see rows but I no fit find Name/Oracle column. Headers I see: <b>${headers.join(' | ')}</b>. Try rename to ORACLE STAFF NO. and FULL NAMES.`); return; }
         let clean=aiPending.filter(x=>!x.isDup&&x.issues.length==0).length;
         let dup=aiPending.filter(x=>x.isDup).length;
         let warn=aiPending.filter(x=>!x.isDup&&x.issues.length>0).length;
-        aiAddMessage(`Done! ✅ <b>${clean}</b> clean • <b>${warn}</b> need attention • <b>${dup}</b> duplicates (I go skip them).<br><br>Check preview below — green = good, amber = check am, red = duplicate. When you ready, press <b>Confirm Upload</b>.`);
+        aiAddMessage(`Done! ✅ <b>${clean}</b> clean • <b>${warn}</b> need attention • <b>${dup}</b> duplicates.<br>Plus I don carry your <b>JAN-DEC payments</b> enter Tracker too. Check preview below, then press <b>Confirm Upload</b>.`);
         renderAIPreview();
         document.getElementById('aiPreviewWrap').classList.remove('hidden');
         document.getElementById('aiConfirmBtn').classList.remove('hidden');
       },700);
-    }catch(err){ alert("Could not read file. Try Download Template and paste your data inside."); }
+    }catch(err){ alert("Could not read file: "+err.message); }
   };
-  reader.readAsArrayBuffer(f);
-  e.target.value='';
-}function renderAIPreview(){let el=document.getElementById('aiPreviewList');if(!el)return;el.innerHTML=aiPending.map((r,i)=>{let cls=r.isDup?'bg-red-50 border-red-200':r.issues.length?'bg-amber-50 border-amber-200':'bg-emerald-50 border-emerald-200';let badge=r.isDup?'🔴 DUPLICATE - Skip':r.issues.length?'🟡 CHECK':'🟢 GOOD';return `<div class="border ${cls} rounded-xl p-3"><div class="flex justify-between gap-2"><div><p class="font-bold text-sm">${r.name||'(No name)'} ${r.post?'⭐ '+r.post:''}</p><p class="text-xs text-slate-500">ID: ${r.id||'(auto)'} • ${r.phone||'No phone'} • ${r.district} • ${r.cadre} • ${r.status}</p></div><span class="text-[11px] font-bold shrink-0">${badge}</span></div>${r.fixes.length?`<p class="text-[11px] text-emerald-700 mt-1">🤖 Fixed: ${r.fixes.join(' • ')}</p>`:''}${r.issues.length?`<p class="text-[11px] text-red-600 mt-1">⚠️ ${r.issues.join(' • ')}</p>`:''}<div class="flex gap-2 mt-2"><button onclick="aiEditRow(${i})" class="bg-white border text-xs font-bold px-2 py-1 rounded-lg">Edit</button><button onclick="aiRemoveRow(${i})" class="bg-white border text-xs font-bold px-2 py-1 rounded-lg text-red-600">Remove</button></div></div>`}).join('')||'No rows';let s=document.getElementById('aiSummary');if(s)s.innerHTML=`<b>${aiPending.length}</b> rows • <b class="text-emerald-700">${aiPending.filter(x=>!x.isDup).length} will upload</b> • <b class="text-red-600">${aiPending.filter(x=>x.isDup).length} duplicates will be skipped</b>`;}
+  reader.readAsArrayBuffer(f); e.target.value='';
+}}function renderAIPreview(){let el=document.getElementById('aiPreviewList');if(!el)return;el.innerHTML=aiPending.map((r,i)=>{let cls=r.isDup?'bg-red-50 border-red-200':r.issues.length?'bg-amber-50 border-amber-200':'bg-emerald-50 border-emerald-200';let badge=r.isDup?'🔴 DUPLICATE - Skip':r.issues.length?'🟡 CHECK':'🟢 GOOD';return `<div class="border ${cls} rounded-xl p-3"><div class="flex justify-between gap-2"><div><p class="font-bold text-sm">${r.name||'(No name)'} ${r.post?'⭐ '+r.post:''}</p><p class="text-xs text-slate-500">ID: ${r.id||'(auto)'} • ${r.phone||'No phone'} • ${r.district} • ${r.cadre} • ${r.status}</p></div><span class="text-[11px] font-bold shrink-0">${badge}</span></div>${r.fixes.length?`<p class="text-[11px] text-emerald-700 mt-1">🤖 Fixed: ${r.fixes.join(' • ')}</p>`:''}${r.issues.length?`<p class="text-[11px] text-red-600 mt-1">⚠️ ${r.issues.join(' • ')}</p>`:''}<div class="flex gap-2 mt-2"><button onclick="aiEditRow(${i})" class="bg-white border text-xs font-bold px-2 py-1 rounded-lg">Edit</button><button onclick="aiRemoveRow(${i})" class="bg-white border text-xs font-bold px-2 py-1 rounded-lg text-red-600">Remove</button></div></div>`}).join('')||'No rows';let s=document.getElementById('aiSummary');if(s)s.innerHTML=`<b>${aiPending.length}</b> rows • <b class="text-emerald-700">${aiPending.filter(x=>!x.isDup).length} will upload</b> • <b class="text-red-600">${aiPending.filter(x=>x.isDup).length} duplicates will be skipped</b>`;}
 function aiEditRow(i){let r=aiPending[i];let newName=prompt("Edit Name:",r.name);if(newName!==null)r.name=aiCleanName(newName);let newPhone=prompt("Edit Phone:",r.phone);if(newPhone!==null)r.phone=aiCleanPhone(newPhone);let newDist=prompt("Edit District (e.g. DISTRICT 5):",r.district);if(newDist!==null)r.district=aiCleanDistrict(newDist);renderAIPreview();}
 function aiRemoveRow(i){aiPending.splice(i,1);renderAIPreview();aiAddMessage(`Removed 1 row. Remaining: <b>${aiPending.length}</b> rows.`);}
-function aiConfirmUpload(){ if(!aiPending.length) return alert("No rows to upload - Select file first and wait for Preview to show."); // OLD UPLOAD STILL WORKS - same format
-function render(){document.getElementById('sideYear').innerText=settings.year;document.getElementById('todayDate').innerText=new Date().toDateString();document.getElementById('memberCountTop').innerText=members.length+" members • "+settings.org;let totalExpected=members.filter(m=>!m.exempt).length*YEARLY();let totalPaid=payments.reduce((s,p)=>s+p.amount,0);let totalOwed=Math.max(0,totalExpected-totalPaid);let rate=totalExpected?((totalPaid/totalExpected)*100).toFixed(1):"0.0";let el=document.getElementById('dashStats');if(el)el.innerHTML=`<div class="bg-white card border p-4"><p class="text-xs font-bold text-slate-500">MEMBERS</p><p class="text-2xl font-black">${members.length}</p><p class="text-[11px] text-slate-400">${members.filter(m=>m.exempt).length} exempt</p></div><div class="bg-white card border p-4"><p class="text-xs font-bold text-slate-500">EXPECTED • ${settings.year}</p><p class="text-lg font-black">₦${totalExpected.toLocaleString()}</p></div><div class="bg-[#0E7A3E] text-white card p-4"><p class="text-xs font-bold">COLLECTED</p><p class="text-lg font-black">₦${totalPaid.toLocaleString()}</p><p class="text-xs">${payments.length} payments</p></div><div class="bg-white card border p-4"><p class="text-xs font-bold text-slate-500">OUTSTANDING</p><p class="text-lg font-black text-red-600">₦${totalOwed.toLocaleString()}</p></div><div class="bg-slate-900 text-white card p-4"><p class="text-xs font-bold">RATE</p><p class="text-2xl font-black">${rate}%</p></div>`;let pc=document.getElementById('dashCounts');if(pc)pc.innerHTML=`<div class="bg-emerald-50 border card p-4 text-center"><p class="text-2xl font-black text-emerald-700">${members.filter(m=>stat(m)=='Paid').length}</p><p class="text-xs font-bold">✔ PAID</p></div><div class="bg-amber-50 border card p-4 text-center"><p class="text-2xl font-black text-amber-700">${members.filter(m=>stat(m)=='Partial').length}</p><p class="text-xs font-bold">⚠ PARTIAL</p></div><div class="bg-red-50 border card p-4 text-center"><p class="text-2xl font-black text-red-600">${members.filter(m=>stat(m)=='Unpaid').length}</p><p class="text-xs font-bold">✘ DEFAULTERS</p></div><div class="bg-slate-100 border card p-4 text-center"><p class="text-2xl font-black">${members.filter(m=>stat(m)=='Exempt').length}</p><p class="text-xs font-bold">🛡️ EXEMPT</p></div>`;renderAdminMembers();renderTracker();renderPayments();renderDefaulters();renderStatement();renderAdminUsers();renderExco();renderReportSummary();renderFinancials();renderChatList();let rm=document.getElementById('reportMember');if(rm)rm.innerHTML=`<option value="">-- Select Member --</option>`+members.map(m=>`<option value="${m.id}" ${m.id==sel?'selected':''}>${m.name} - ${m.id}</option>`).join('');let pm=document.getElementById('payMember');if(pm)pm.innerHTML=members.map(m=>`<option value="${m.id}">${m.name} - ${m.id}</option>`).join('');let pt=document.getElementById('payTotal');if(pt)pt.innerText=totalPaid.toLocaleString();let rp=document.getElementById('recentPayments');if(rp)rp.innerHTML=payments.slice(-5).reverse().map(p=>{let m=members.find(x=>x.id==p.mid);return `<div class="flex justify-between bg-slate-50 p-3 rounded-xl"><div><p class="font-bold text-sm">${m?m.name:'Member'}</p><p class="text-xs">${p.month} • ${p.method}</p></div><b class="text-emerald-600">+₦${p.amount.toLocaleString()}</b></div>`}).join('')||'No payments yet';let td=document.getElementById('topDefaulters');if(td)td.innerHTML=members.filter(m=>!m.exempt&&paid(m)==0).slice(0,10).map((m,i)=>`<div class="flex justify-between bg-red-50 p-2 rounded-xl text-sm"><span><b>${i+1}.</b> ${m.name}</span><b class="text-red-600">₦${YEARLY().toLocaleString()}</b></div>`).join('')||'No defaulters';let dt=document.getElementById('districtTable');if(dt){let dists=["DISTRICT 1","DISTRICT 2","DISTRICT 3","DISTRICT 4","DISTRICT 5","DISTRICT 6","PHCB"];dt.innerHTML=`<table class="w-full text-sm"><tr class="bg-slate-100"><th class="p-2 text-left">District</th><th>Members</th><th>Expected</th><th>Collected</th><th>Outstanding</th><th>Rate</th></tr>${dists.map(dn=>{let list=members.filter(m=>m.district==dn&&!m.exempt);let exp=list.length*YEARLY();let coll=list.reduce((s,m)=>s+paid(m),0);return `<tr class="border-t"><td class="p-2 font-bold">${dn}</td><td class="text-center">${list.length}</td><td class="text-right">₦${exp.toLocaleString()}</td><td class="text-right text-green-700 font-bold">₦${coll.toLocaleString()}</td><td class="text-right text-red-600">₦${(exp-coll).toLocaleString()}</td><td class="text-center font-bold">${exp?((coll/exp)*100).toFixed(1):0}%</td></tr>`}).join('')}</table>`;}updateAdminTabUI();updateExcoPostSelect();}
+members.push({id:r.id||("NOORA-"+(members.length+1+added)),name:r.name,phone:r.phone,district:r.district,cadre:r.cadre,status:r.status,post:r.post,exempt:false,mo:r.months||[0,0,0,0,0,0,0,0,0,0,0,0]});
+(r.months||[]).forEach((amt,mi)=>{ if(amt>0) payments.push({id:"P"+String(payments.length+1).padStart(4,'0'),mid:r.id||("NOORA-"+(members.length+added)),month:M[mi],amount:amt,method:"Finance File",date:settings.year+"-"+String(mi+1).padStart(2,'0')+"-01"}); });function render(){document.getElementById('sideYear').innerText=settings.year;document.getElementById('todayDate').innerText=new Date().toDateString();document.getElementById('memberCountTop').innerText=members.length+" members • "+settings.org;let totalExpected=members.filter(m=>!m.exempt).length*YEARLY();let totalPaid=payments.reduce((s,p)=>s+p.amount,0);let totalOwed=Math.max(0,totalExpected-totalPaid);let rate=totalExpected?((totalPaid/totalExpected)*100).toFixed(1):"0.0";let el=document.getElementById('dashStats');if(el)el.innerHTML=`<div class="bg-white card border p-4"><p class="text-xs font-bold text-slate-500">MEMBERS</p><p class="text-2xl font-black">${members.length}</p><p class="text-[11px] text-slate-400">${members.filter(m=>m.exempt).length} exempt</p></div><div class="bg-white card border p-4"><p class="text-xs font-bold text-slate-500">EXPECTED • ${settings.year}</p><p class="text-lg font-black">₦${totalExpected.toLocaleString()}</p></div><div class="bg-[#0E7A3E] text-white card p-4"><p class="text-xs font-bold">COLLECTED</p><p class="text-lg font-black">₦${totalPaid.toLocaleString()}</p><p class="text-xs">${payments.length} payments</p></div><div class="bg-white card border p-4"><p class="text-xs font-bold text-slate-500">OUTSTANDING</p><p class="text-lg font-black text-red-600">₦${totalOwed.toLocaleString()}</p></div><div class="bg-slate-900 text-white card p-4"><p class="text-xs font-bold">RATE</p><p class="text-2xl font-black">${rate}%</p></div>`;let pc=document.getElementById('dashCounts');if(pc)pc.innerHTML=`<div class="bg-emerald-50 border card p-4 text-center"><p class="text-2xl font-black text-emerald-700">${members.filter(m=>stat(m)=='Paid').length}</p><p class="text-xs font-bold">✔ PAID</p></div><div class="bg-amber-50 border card p-4 text-center"><p class="text-2xl font-black text-amber-700">${members.filter(m=>stat(m)=='Partial').length}</p><p class="text-xs font-bold">⚠ PARTIAL</p></div><div class="bg-red-50 border card p-4 text-center"><p class="text-2xl font-black text-red-600">${members.filter(m=>stat(m)=='Unpaid').length}</p><p class="text-xs font-bold">✘ DEFAULTERS</p></div><div class="bg-slate-100 border card p-4 text-center"><p class="text-2xl font-black">${members.filter(m=>stat(m)=='Exempt').length}</p><p class="text-xs font-bold">🛡️ EXEMPT</p></div>`;renderAdminMembers();renderTracker();renderPayments();renderDefaulters();renderStatement();renderAdminUsers();renderExco();renderReportSummary();renderFinancials();renderChatList();let rm=document.getElementById('reportMember');if(rm)rm.innerHTML=`<option value="">-- Select Member --</option>`+members.map(m=>`<option value="${m.id}" ${m.id==sel?'selected':''}>${m.name} - ${m.id}</option>`).join('');let pm=document.getElementById('payMember');if(pm)pm.innerHTML=members.map(m=>`<option value="${m.id}">${m.name} - ${m.id}</option>`).join('');let pt=document.getElementById('payTotal');if(pt)pt.innerText=totalPaid.toLocaleString();let rp=document.getElementById('recentPayments');if(rp)rp.innerHTML=payments.slice(-5).reverse().map(p=>{let m=members.find(x=>x.id==p.mid);return `<div class="flex justify-between bg-slate-50 p-3 rounded-xl"><div><p class="font-bold text-sm">${m?m.name:'Member'}</p><p class="text-xs">${p.month} • ${p.method}</p></div><b class="text-emerald-600">+₦${p.amount.toLocaleString()}</b></div>`}).join('')||'No payments yet';let td=document.getElementById('topDefaulters');if(td)td.innerHTML=members.filter(m=>!m.exempt&&paid(m)==0).slice(0,10).map((m,i)=>`<div class="flex justify-between bg-red-50 p-2 rounded-xl text-sm"><span><b>${i+1}.</b> ${m.name}</span><b class="text-red-600">₦${YEARLY().toLocaleString()}</b></div>`).join('')||'No defaulters';let dt=document.getElementById('districtTable');if(dt){let dists=["DISTRICT 1","DISTRICT 2","DISTRICT 3","DISTRICT 4","DISTRICT 5","DISTRICT 6","PHCB"];dt.innerHTML=`<table class="w-full text-sm"><tr class="bg-slate-100"><th class="p-2 text-left">District</th><th>Members</th><th>Expected</th><th>Collected</th><th>Outstanding</th><th>Rate</th></tr>${dists.map(dn=>{let list=members.filter(m=>m.district==dn&&!m.exempt);let exp=list.length*YEARLY();let coll=list.reduce((s,m)=>s+paid(m),0);return `<tr class="border-t"><td class="p-2 font-bold">${dn}</td><td class="text-center">${list.length}</td><td class="text-right">₦${exp.toLocaleString()}</td><td class="text-right text-green-700 font-bold">₦${coll.toLocaleString()}</td><td class="text-right text-red-600">₦${(exp-coll).toLocaleString()}</td><td class="text-center font-bold">${exp?((coll/exp)*100).toFixed(1):0}%</td></tr>`}).join('')}</table>`;}updateAdminTabUI();updateExcoPostSelect();}
 function updateAdminTabUI(){document.querySelectorAll('.admin-tab').forEach(t=>t.classList.add('hidden'));let el=document.getElementById('admin-tab-'+adminTab);if(el)el.classList.remove('hidden');document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('on'));let btn=document.getElementById('tabbtn-'+adminTab);if(btn)btn.classList.add('on');}
 function setAdminTab(t){adminTab=t;render();}
 function updateExcoPostSelect(){let selEl=document.getElementById('excoPost');if(selEl){let curVal=selEl.value;selEl.innerHTML=`<option value="">-- No Post --</option>`+settings.posts.map(p=>`<option ${p==curVal?'selected':''}>${p}</option>`).join('');}}
