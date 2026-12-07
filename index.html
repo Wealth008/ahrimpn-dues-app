@@ -1,358 +1,235 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>LSPHCP AHRIMPN – Dues Management</title>
-<script src="https://cdn.tailwindcss.com"></script>
-<script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+<title>AHRIMPN Dues App - V2</title>
 <style>
-body{font-family:Inter,system-ui,sans-serif}
-.c{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:16px}
-.in{width:100%;border:1px solid #e2e8f0;border-radius:10px;padding:9px 12px;background:#f8fafc}
-.in:focus{outline:2px solid #0E7A3E44;border-color:#0E7A3E}
-.b{background:#0E7A3E;color:#fff;font-weight:700;border-radius:10px;padding:9px 16px}
-.b2{background:#f1f5f9;font-weight:700;border-radius:10px;padding:9px 16px}
-.bs{background:#0F172A;color:#fff;font-weight:700;border-radius:8px;padding:4px 10px;font-size:12px}
-.bd{background:#fee2e2;color:#dc2626;font-weight:700;border-radius:8px;padding:4px 10px;font-size:12px}
-.mi{width:60px;text-align:center;font-weight:700;border-radius:8px;border:1.5px solid #e2e8f0;padding:5px 1px}
-.mi.p{background:#dcfce7;border-color:#22c55e}.mi.a{background:#fef3c7;border-color:#f59e0b}.mi:disabled{opacity:.5}
-.tag{padding:2px 8px;border-radius:99px;font-size:11px;font-weight:700}
-th,td{padding:7px 8px;text-align:left}
-@media print{.np{display:none!important}}
+*{box-sizing:border-box}body{margin:0;font-family:Arial;background:#f3f4f6;color:#111}
+header{background:#0f3d2e;color:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:10}
+header b{font-size:18px}button{cursor:pointer;border:0;border-radius:8px;padding:9px 12px;background:#0f3d2e;color:#fff;font-weight:700}
+button.ghost{background:#fff;color:#0f3d2e;border:1px solid #ddd}button.red{background:#b91c1c}button.amber{background:#d97706}
+input,select,textarea{width:100%;padding:10px;border:1px solid #ddd;border-radius:8px;margin:5px 0;background:#fff}
+.card{background:#fff;border-radius:12px;padding:14px;margin:12px;box-shadow:0 2px 8px #0001}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stat{background:#e8f5e9;padding:14px;border-radius:10px;text-align:center}.stat b{font-size:22px;display:block}
+nav{display:flex;gap:8px;overflow:auto;padding:8px 12px;background:#fff;position:sticky;top:53px;z-index:9}
+nav button{white-space:nowrap;background:#eef2f7;color:#111}.flex{display:flex;gap:8px;flex-wrap:wrap}.hidden{display:none!important}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:8px;border-bottom:1px solid #eee;text-align:left;white-space:nowrap}
+.split{display:grid;grid-template-columns:340px 1fr;gap:12px}@media(max-width:800px){.split{grid-template-columns:1fr}.grid{grid-template-columns:1fr 1fr}}
+.freezeL{position:sticky;top:0;background:#fff}.scrollX{overflow:auto;max-height:520px}
+.badge{padding:3px 8px;border-radius:20px;font-size:11px;font-weight:700}.ok{background:#dcfce7}.warn{background:#fef9c3}.bad{background:#fee2e2}
+.chatbox{height:260px;overflow:auto;border:1px solid #ddd;border-radius:8px;padding:8px;background:#fafafa}.msg{padding:7px 10px;border-radius:10px;margin:5px 0;background:#fff;border:1px solid #eee}
+small{color:#666}
 </style></head>
-<body class="bg-[#F6F7F9] text-slate-800">
+<body>
+<header><b>AHRIMPN DUES</b><span id="who"></span><button class="ghost" onclick="logout()">Logout</button></header>
 
-<div id="login" class="min-h-screen flex items-center justify-center p-6">
- <div class="c w-full max-w-sm space-y-3">
-  <h1 class="text-2xl font-black text-[#0E7A3E]">LSPHCP AHRIMPN</h1>
-  <p class="text-sm text-slate-500">Dues management • <span id="sync0" class="font-bold">● connecting…</span></p>
-  <input id="lu" class="in" placeholder="Username" autocomplete="username">
-  <input id="lp" type="password" class="in" placeholder="Password" autocomplete="current-password" onkeydown="if(event.key=='Enter')login()">
-  <p id="le" class="hidden text-sm font-bold text-red-600">Wrong username or password.</p>
-  <button class="b w-full" onclick="login()">Log in</button>
-  <p class="text-xs text-slate-400">Forgot your password? Ask an Admin to reset it under Settings → Accounts.</p>
- </div>
+<!-- LOGIN -->
+<div id="loginPage" class="card" style="max-width:420px;margin:30px auto">
+<h2>Login</h2>
+<select id="loginRole"><option value="admin">Admin</option><option value="member">Member / Staff</option><option value="executive">Executive</option></select>
+<input id="loginName" placeholder="Name / Username">
+<input id="loginPass" type="password" placeholder="Password">
+<button style="width:100%" onclick="doLogin()">Login</button>
+<p style="text-align:center"><a href="#" onclick="forgetPassword();return false">Forget Password?</a></p>
+<p><small>Default Admin: admin / admin123 — change it in Settings after login.</small></p>
 </div>
 
 <div id="app" class="hidden">
- <header class="np bg-white border-b sticky top-0 z-10 px-4 py-2 flex items-center gap-3 flex-wrap">
-  <b class="text-[#0E7A3E]">LSPHCP AHRIMPN</b>
-  <nav id="nav" class="flex gap-1 overflow-x-auto flex-1"></nav>
-  <span class="text-xs text-slate-500"><span id="cnt"></span> • <span id="sync" class="font-bold">●</span></span>
-  <span id="who" class="text-xs font-bold"></span>
-  <button class="bs" onclick="location.reload()">Log out</button>
- </header>
- <main id="main" class="p-4 max-w-[1250px] mx-auto"></main>
+<nav id="mainNav">
+<button onclick="show('dash')">Dashboard</button>
+<button onclick="show('admin')">Administration</button>
+<button onclick="show('pay')">Payment</button>
+<button onclick="show('tracker')">Tracker</button>
+<button onclick="show('fin')">Financial</button>
+<button onclick="show('report')">Report</button>
+<button onclick="show('chat')">Chat</button>
+<button onclick="show('settings')">Settings</button>
+</nav>
+
+<!-- DASHBOARD -->
+<div id="dash" class="page">
+<div class="card"><h3>Overview</h3><div class="grid">
+<div class="stat">Total Members<b id="sTotal">0</b></div>
+<div class="stat">Total Collected (GHS)<b id="sCollected">0</b></div>
+<div class="stat">Expected (24,000 x Members)<b id="sExpected">0</b></div>
+<div class="stat">Defaulters<b id="sDef">0</b></div>
+</div><p><small>Per member per year: <b>24,000</b> — spread automatically over months.</small></p></div>
 </div>
 
-<div id="modal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
- <div id="mbox" class="bg-white rounded-2xl p-5 w-full max-w-md max-h-[92vh] overflow-y-auto"></div>
+<!-- ADMINISTRATION - ALL MEMBER THINGS ARE SUB-SECTIONS HERE -->
+<div id="admin" class="page hidden">
+<div class="card"><h3>Administration</h3><div class="flex">
+<button onclick="showSub('memList')">Members List</button><button onclick="showSub('memAdd')">Add New Member</button><button onclick="showSub('memUpload')">Upload Members</button><button onclick="showSub('exco')">Assign Executive</button><button onclick="showSub('access')">Access Control</button>
+</div></div>
+
+<div id="memList" class="sub card">
+<h4>Members List</h4>
+<input id="searchMember" placeholder="Search member name / phone..." oninput="renderMembers()">
+<select id="filterCat" onchange="renderMembers()"><option value="">All Categories</option><option>Regular</option><option>Executive</option><option>District Head</option><option>Exempted</option></select>
+<select id="filterStatus" onchange="renderMembers()"><option value="">All Status</option><option value="paid">Fully Paid</option><option value="partial">Partial</option><option value="none">Not Paid</option></select>
+<div class="flex"><button onclick="downloadFiltered()">⬇ Download Filtered List (CSV)</button><button class="amber" onclick="cleanDuplicates()">🧹 Remove Duplicates (By Phone)</button><span id="dupResult"></span></div>
+<div class="scrollX"><table><thead><tr><th>Name</th><th>Phone</th><th>Category</th><th>Paid</th><th>Balance</th><th>Action</th></tr></thead><tbody id="memberRows"></tbody></table></div>
+</div>
+
+<div id="memAdd" class="sub card hidden">
+<h4>Add New Member</h4>
+<input id="nName" placeholder="Full Name"><input id="nPhone" placeholder="Phone e.g 024..."><select id="nCat"><option>Regular</option><option>Executive</option><option>District Head</option></select>
+<button onclick="addMember()">Add Member</button>
+</div>
+
+<div id="memUpload" class="sub card hidden">
+<h4>Upload Members File</h4><p><small>Upload CSV: name,phone,category. Your old uploads are safe — updates do not delete them.</small></p>
+<input type="file" id="csvFile" accept=".csv"><button onclick="uploadCSV()">Upload & Merge</button><p id="upMsg"></p>
+<p><small>Format: <b>Yaw Mensah,0241234567,Regular</b> per line</small></p>
+</div>
+
+<div id="exco" class="sub card hidden">
+<h4>Assign Executive</h4>
+<input id="exName" placeholder="Member name"><select id="exPost"><option>President</option><option>Vice President</option><option>Secretary</option><option>Treasurer</option><option>Organizer</option><option>District Head</option><option>Other Post</option></select>
+<input id="exCustom" placeholder="If Other Post, type post here">
+<div class="flex"><button onclick="addExco()">Assign</button><button class="ghost" onclick="addPost()">+ Create New Post</button></div>
+<div id="excoList"></div>
+</div>
+
+<div id="access" class="sub card hidden">
+<h4>Access Control — Admin Has Full Control</h4>
+<p><small>Tick what each role can SEE and EDIT.</small></p>
+<div id="accessBoxes"></div><button onclick="saveAccess()">Save Access</button><p id="accessMsg"></p>
+</div>
+</div>
+
+<!-- PAYMENT -->
+<div id="pay" class="page hidden">
+<div class="card"><h3>Payment</h3>
+<p><small>Payment freezes on left, list scrolls on right. Search works here.</small></p>
+<div class="split">
+<div class="card freezeL">
+<h4>Record Payment</h4>
+<input id="pSearch" placeholder="Search member name..." oninput="paySuggest()">
+<div id="pSug"></div>
+<input id="pName" placeholder="Member Name (selected)">
+<input id="pAmt" type="number" placeholder="Amount e.g 3000">
+<select id="pMonth"><option value="">Auto Spread (Recommended)</option><option>Jan</option><option>Feb</option><option>Mar</option><option>Apr</option><option>May</option><option>Jun</option><option>Jul</option><option>Aug</option><option>Sep</option><option>Oct</option><option>Nov</option><option>Dec</option></select>
+<button style="width:100%" onclick="recordPayment('pay')">Save Payment — Auto Spread</button>
+<p><small>Extra balance first clears previous partial month before moving forward. Example: 3000 Jan + 5000 Mar = Jan balanced + Feb etc.</small></p>
+</div>
+<div class="card">
+<input id="payListSearch" placeholder="Search payment list by name..." oninput="renderPayments()">
+<select id="payCatFilter" onchange="renderPayments()"><option value="">All Categories</option><option>Regular</option><option>Executive</option><option>District Head</option><option>Exempted</option></select>
+<div class="scrollX"><table><thead><tr><th>Member</th><th>Amount</th><th>Months Covered</th><th>Date</th></tr></thead><tbody id="payRows"></tbody></table></div>
+</div>
+</div></div>
+</div>
+
+<!-- TRACKER -->
+<div id="tracker" class="page hidden">
+<div class="card"><h3>Tracker</h3><p><small>Tracker now works exactly like Payment Section — same spread.</small></p>
+<input id="tSearch" placeholder="Search tracker by member..." oninput="renderTracker()">
+<select id="tMonthFilter" onchange="renderTracker()"><option value="">All Months</option><option>Jan</option><option>Feb</option><option>Mar</option><option>Apr</option><option>May</option><option>Jun</option><option>Jul</option><option>Aug</option><option>Sep</option><option>Oct</option><option>Nov</option><option>Dec</option></select>
+<div class="flex"><input id="tName" placeholder="Member name" style="max-width:220px"><input id="tAmt" type="number" placeholder="Amount" style="max-width:150px"><button onclick="recordPayment('tracker')">Add Tracker Payment (Spread)</button></div>
+<div class="scrollX"><table><thead><tr><th>Member</th><th>Jan</th><th>Feb</th><th>Mar</th><th>Apr</th><th>May</th><th>Jun</th><th>Jul</th><th>Aug</th><th>Sep</th><th>Oct</th><th>Nov</th><th>Dec</th><th>Total Paid</th><th>Balance</th></tr></thead><tbody id="trackerRows"></tbody></table></div>
+</div>
+</div>
+
+<!-- FINANCIAL -->
+<div id="fin" class="page hidden">
+<div class="card"><h3>Financial — Income & Expenditure</h3>
+<div class="grid"><div><h4>Add Income</h4><input id="incDesc" placeholder="Description"><input id="incAmt" type="number" placeholder="Amount"><button onclick="addFin('income')">Add Income</button></div>
+<div><h4>Add Expenditure</h4><input id="expDesc" placeholder="Description"><input id="expAmt" type="number" placeholder="Amount"><button onclick="addFin('expenditure')">Add Expenditure</button></div></div>
+<div class="flex" style="margin-top:10px"><b id="finSummary"></b></div>
+<table><thead><tr><th>Type</th><th>Description</th><th>Amount</th><th>Date</th></tr></thead><tbody id="finRows"></tbody></table>
+</div>
+<div class="card"><h3>Trading, Profit & Loss Account (Manual)</h3>
+<input id="plTitle" placeholder="Report Title e.g Q1 Trading Account">
+<textarea id="plBody" rows="6" placeholder="Type your Trading, Profit and Loss details here...&#10;Sales: ...&#10;Cost: ...&#10;Gross Profit: ...&#10;Expenses: ...&#10;Net Profit: ..."></textarea>
+<button onclick="savePL()">Save P&L Report</button><div id="plList"></div>
+</div>
+</div>
+
+<!-- REPORT -->
+<div id="report" class="page hidden">
+<div class="card"><h3>Report</h3>
+<div class="flex"><select id="repType" onchange="renderReport()"><option value="all">All Members</option><option value="paid">Fully Paid</option><option value="partial">Partial / Defaulters</option><option value="none">Not Paid</option><option value="exco">Executives Only</option></select>
+<button onclick="downloadReport()">⬇ Download Report (Based on Filter)</button></div>
+<div class="scrollX"><table><thead><tr><th>Name</th><th>Phone</th><th>Category</th><th>Paid</th><th>Balance</th><th>Months Covered</th></tr></thead><tbody id="repRows"></tbody></table></div>
+<p><small>Executives can be exempted or vacated from office in Administration → Assign Executive.</small></p>
+</div>
+</div>
+
+<!-- CHAT -->
+<div id="chat" class="page hidden">
+<div class="card"><h3>Chat</h3>
+<label>Chat directly with:</label><select id="chatTo" onchange="renderChat()"></select>
+<div class="chatbox" id="chatBox"></div>
+<div class="flex"><input id="chatInput" placeholder="Type message..." style="flex:1"><button onclick="sendChat()">Send ⬇</button></div>
+<p><small>Messages now drop and show instantly.</small></p>
+</div>
+</div>
+
+<!-- SETTINGS -->
+<div id="settings" class="page hidden">
+<div class="card"><h3>Settings</h3>
+<h4>Change Password</h4><input id="newPass" type="password" placeholder="New Password"><button onclick="changePassword()">Change Password</button>
+<h4 style="margin-top:14px">Danger Zone</h4>
+<button class="red" onclick="clearMembers()">🗑 Clear All Members</button>
+<button class="amber" onclick="cleanDuplicates()">🧹 Remove Duplicates</button>
+<p><small>Clear Members asks for confirmation. Your backup file is safe on your phone.</small></p>
+</div>
+</div>
 </div>
 
 <script>
-/* ================= CONFIG ================= */
-// Firebase Realtime Database (set to "" to run offline with browser storage only).
-// NOTE: if this repo is public, lock down your Firebase rules.
-const FB="https://lsphcb-ahrimpn-dues-default-rtdb.firebaseio.com/ahr";
-const MO=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
-const DIST=["DISTRICT 1","DISTRICT 2","DISTRICT 3","DISTRICT 4","DISTRICT 5","DISTRICT 6","PHCB"];
-const CAD=["Technician","Higher Technician","Senior Technician","Technologist","Senior Technologist","Officer","Principal & above","Others"];
-const PAGES={dashboard:"📊 Dashboard",admin:"👥 Members",tracker:"📝 Tracker",payments:"🧾 Payments",defaulters:"🚨 Defaulters",reports:"📄 Reports",settings:"⚙️ Settings"};
-const EDITS=["edit_members","edit_tracker","edit_payments","edit_settings","edit_users"];
-const ROLE={Admin:{view:Object.keys(PAGES),edit:EDITS},Treasurer:{view:["dashboard","payments","tracker","defaulters","reports"],edit:["edit_payments","edit_tracker"]},
- "District Head":{view:["dashboard","tracker","defaulters","reports"],edit:["edit_tracker"]},Exco:{view:["dashboard","tracker","defaulters","reports"],edit:["edit_tracker"]},Viewer:{view:["dashboard","defaulters","reports"],edit:[]}};
-const POSTS=["CHAIRMAN","VICE CHAIRMAN","GEN. SECRETARY","ASST. SECRETARY","TREASURER","FINANCIAL SECRETARY","PUBLIC RELATIONS OFFICER","WELFARE OFFICER","AUDITOR","DISTRICT HEAD","EX-OFFICIO"];
-
-/* ================= STATE ================= */
-const ld=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
-let S={org:"LSPHCP AHRIMPN",year:2026,monthly:2000,model:"gemini-2.5-flash",posts:POSTS,...ld("ahr_settings",{})};
-let members=ld("ahr_v3",[]),payments=ld("ahr_pay",[]),users=ld("ahr_users",[]);
-if(!users.length)users=[{name:"Admin",user:"admin",pass:"admin123",role:"Admin"}];
-let cur=null,page="dashboard",F={},editId=null,aiRows=[],wb=null,lastRemote=0,tm=null;
-const P={};
-
-/* ================= HELPERS ================= */
-const $=i=>document.getElementById(i),N=n=>"₦"+(+n||0).toLocaleString(),today=()=>new Date().toISOString().slice(0,10);
-const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const opt=(a,v)=>a.map(x=>`<option ${x==v?"selected":""}>${esc(x)}</option>`).join("");
-const Y=()=>S.monthly*12,paid=m=>m.mo.reduce((a,b)=>a+b,0);
-const stat=m=>m.exempt?"Exempt":paid(m)>=Y()?"Paid":paid(m)>0?"Partial":"Unpaid";
-const owed=m=>m.exempt?0:Math.max(0,Y()-paid(m));
-const TC={Paid:"bg-emerald-100 text-emerald-700",Partial:"bg-amber-100 text-amber-700",Unpaid:"bg-red-100 text-red-600",Exempt:"bg-slate-200"};
-const tag=m=>`<span class="tag ${TC[stat(m)]}">${stat(m)}</span>`;
-const pid=()=>"P"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
-const gk=()=>localStorage.getItem("gemini_api_key")||"";
-const canV=p=>cur.admin||cur.view.includes(p),canE=k=>cur.admin||cur.edit.includes(k);
-const sha=async s=>crypto?.subtle?[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)))].map(b=>b.toString(16).padStart(2,"0")).join(""):"p:"+s;
-const openM=h=>{$("mbox").innerHTML=h;$("modal").classList.remove("hidden")},closeM=()=>$("modal").classList.add("hidden");
-const autoId=()=>{let n=members.length+1;while(members.some(m=>m.id==="NOORA-"+n))n++;return"NOORA-"+n};
-const memList=()=>members.map(m=>`<option value="${esc(m.name)} — ${esc(m.id)}">`).join("");
-const byInput=v=>{v=String(v||"").trim();const id=v.includes(" — ")?v.split(" — ").pop().trim():v;return members.find(m=>String(m.id)==id||m.name==v)};
-function dl(name,rows){const q=v=>{v=String(v??"");return/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
- const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+rows.map(r=>r.map(q).join(",")).join("\n")],{type:"text/csv"}));a.download=name;a.click()}
-
-/* ================= PAYMENT LEDGER =================
-   Every payment stores `alloc` (12 monthly amounts). A member's monthly figures (mo)
-   are always the sum of their payments' allocations, so Tracker, Payments, Reports
-   and Dashboard can never disagree. */
-function derive(m){m.mo=Array(12).fill(0);payments.forEach(p=>{if(p.mid==m.id)p.alloc.forEach((v,i)=>m.mo[i]+=v)})}
-function spread(base,amt,st){const a=Array(12).fill(0);let r=amt;
- const order=[...Array(12).keys()].map(k=>(k+st)%12);
- for(const i of order){if(r<=0)break;const add=Math.min(Math.max(S.monthly-base[i],0),r);a[i]=add;r-=add}
- return{a,left:r}}
-function setMonth(m,i,val,method){const d=val-m.mo[i];if(!d)return;const alloc=Array(12).fill(0);alloc[i]=d;
- payments.push({id:pid(),mid:m.id,month:MO[i],amount:d,method,date:today(),alloc,by:cur?.user||""});derive(m)}
-function migrate(){let ch=false;
- members.forEach(m=>{m.mo=Array.from({length:12},(_,i)=>+(m.mo||[])[i]||0);
-  const mine=payments.filter(p=>p.mid==m.id),tmp=Array(12).fill(0);
-  mine.filter(p=>!p.alloc).forEach(p=>{p.alloc=spread(tmp,+p.amount||0,Math.max(0,MO.indexOf(p.month))).a;p.alloc.forEach((v,i)=>tmp[i]+=v);ch=true});
-  const der=Array(12).fill(0);mine.forEach(p=>p.alloc.forEach((v,i)=>der[i]+=v));
-  const d=m.mo.map((v,i)=>v-der[i]);
-  if(d.some(x=>x)){payments.push({id:pid(),mid:m.id,month:MO[Math.max(0,d.findIndex(x=>x))],amount:d.reduce((a,b)=>a+b,0),method:"Legacy adjustment",date:today(),alloc:d});ch=true}});
- return ch}
-
-/* ================= STORAGE & SYNC ================= */
-const sync=t=>{["sync","sync0"].forEach(i=>{const e=$(i);if(e)e.textContent=t})};
-function ls(){localStorage.setItem("ahr_v3",JSON.stringify(members));localStorage.setItem("ahr_pay",JSON.stringify(payments));localStorage.setItem("ahr_users",JSON.stringify(users));localStorage.setItem("ahr_settings",JSON.stringify(S))}
-function save(r=true){ls();clearTimeout(tm);tm=setTimeout(push,700);if(r&&cur)fill()}
-async function push(){tm=null;if(!FB)return sync("● Local only");
- try{const u=Date.now();await fetch(FB+".json",{method:"PATCH",body:JSON.stringify({members,payments,users,settings:S,updated:u})});lastRemote=u;sync("● Synced ✓")}catch{sync("● Offline")}}
-async function pull(first){if(!FB)return sync("● Local only");if(tm&&!first)return;
- try{const u=await(await fetch(FB+"/updated.json")).json();if(!first&&(!u||u<=lastRemote))return;
-  const d=await(await fetch(FB+".json")).json();
-  if(!d||!d.members){if(first)push();return}
-  members=d.members;payments=d.payments||[];if(d.users&&d.users.length)users=d.users;S={...S,...d.settings};lastRemote=d.updated||0;
-  const ch=migrate();ls();sync("● Synced ✓");if(ch)save(false);if(cur)fill()}catch{sync("● Offline")}}
-
-/* ================= LOGIN ================= */
-async function login(){
- const u=$("lu").value.trim().toLowerCase(),p=$("lp").value,f=users.find(x=>String(x.user).toLowerCase()==u),h=await sha(u+":"+p);
- if(!f||!(f.ph?f.ph==h:f.pass==p)){$("le").classList.remove("hidden");return}
- if(!f.ph){f.ph=h;delete f.pass;ls();clearTimeout(tm);tm=setTimeout(push,300)}
- const adm=u=="admin"||f.role=="Admin";
- cur={name:f.name,user:u,role:f.role,admin:adm,view:(f.view||f.perms||["dashboard"]).filter(x=>PAGES[x]),edit:f.edit||[]};
- if(migrate())save(false);
- $("login").classList.add("hidden");$("app").classList.remove("hidden");$("who").textContent=cur.name+" • "+cur.role;
- $("nav").innerHTML=Object.keys(PAGES).filter(canV).map(k=>`<button data-p="${k}" onclick="go('${k}')" class="px-3 py-1.5 rounded-full text-sm font-bold whitespace-nowrap">${PAGES[k]}</button>`).join("");
- go(Object.keys(PAGES).find(canV)||"dashboard");
- if(p=="admin123")alert("Please change the default password in Settings.");
+const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const YEAR_TOTAL=24000, MONTH_FEE=2000;
+let members=JSON.parse(localStorage.getItem('members')||'[]');
+let payments=JSON.parse(localStorage.getItem('payments')||'[]');
+let fins=JSON.parse(localStorage.getItem('fins')||'[]');
+let pls=JSON.parse(localStorage.getItem('pls')||'[]');
+let exco=JSON.parse(localStorage.getItem('exco')||'[]');
+let chats=JSON.parse(localStorage.getItem('chats')||'[]');
+let access=JSON.parse(localStorage.getItem('access')||'{"member":{"view":["dash","pay"],"edit":[]},"executive":{"view":["dash","pay","tracker","report"],"edit":["pay"]}}');
+let currentUser=localStorage.getItem('currentUser')||'';
+let currentRole=localStorage.getItem('currentRole')||'admin';
+let selectedPay='';
+function saveAll(){localStorage.setItem('members',JSON.stringify(members));localStorage.setItem('payments',JSON.stringify(payments));localStorage.setItem('fins',JSON.stringify(fins));localStorage.setItem('pls',JSON.stringify(pls));localStorage.setItem('exco',JSON.stringify(exco));localStorage.setItem('chats',JSON.stringify(chats));localStorage.setItem('access',JSON.stringify(access));}
+function doLogin(){let n=document.getElementById('loginName').value.trim()||'Admin';let r=document.getElementById('loginRole').value;let p=document.getElementById('loginPass').value;let saved=localStorage.getItem('adminPass')||'admin123';if(r==='admin'&&p!==saved) return alert('Wrong password. Default is admin123 or use Forget Password');currentUser=n;currentRole=r;localStorage.setItem('currentUser',n);localStorage.setItem('currentRole',r);document.getElementById('loginPage').classList.add('hidden');document.getElementById('app').classList.remove('hidden');document.getElementById('who').innerText=n+' ('+r+')';applyAccess();show('dash');renderAll();}
+function logout(){location.reload();}
+function forgetPassword(){let e=prompt('Enter admin name to reset? Type admin');if(e!==null){localStorage.setItem('adminPass','admin123');alert('Password reset to admin123. Login then change it in Settings.');}}
+function changePassword(){let p=document.getElementById('newPass').value;if(p.length<4) return alert('Password too short');localStorage.setItem('adminPass',p);alert('Password changed!');}
+function applyAccess(){if(currentRole==='admin') return;let a=access[currentRole]||{view:[],edit:[]};document.querySelectorAll('#mainNav button').forEach(b=>{let map={Dashboard:'dash',Administration:'admin',Payment:'pay',Tracker:'tracker',Financial:'fin',Report:'report',Chat:'chat',Settings:'settings'};let k=Object.keys(map).find(k=>b.innerText.includes(k));if(k&&!a.view.includes(map[k])) b.style.display='none';});}
+function show(id){document.querySelectorAll('.page').forEach(p=>p.classList.add('hidden'));document.getElementById(id).classList.remove('hidden');if(id==='admin') showSub('memList');renderAll();}
+function showSub(id){document.querySelectorAll('.sub').forEach(s=>s.classList.add('hidden'));document.getElementById(id).classList.remove('hidden');}
+function addMember(){let n=document.getElementById('nName').value.trim(),ph=document.getElementById('nPhone').value.trim(),c=document.getElementById('nCat').value;if(!n) return alert('Enter name');members.push({name:n,phone:ph,category:c,months:{},paid:0});saveAll();renderAll();alert('Member added');}
+function cleanDuplicates(){let seen={},cleaned=[],removed=0;members.forEach(m=>{let phone=(m.phone||'').replace(/\D/g,'');if(phone.startsWith('233')) phone='0'+phone.slice(3);let key=phone||m.name.toLowerCase().trim();if(seen[key]){removed++;return;}seen[key]=true;cleaned.push(m);});members=cleaned;saveAll();let t=document.getElementById('dupResult');if(t) t.innerText=`Done! Removed ${removed} duplicates. Now ${cleaned.length} members.`;renderAll();alert(`Removed ${removed} duplicates. Now ${cleaned.length}`);}
+function clearMembers(){if(!confirm('Clear ALL members? You have backup?')) return;members=[];payments=[];saveAll();renderAll();alert('Cleared');}
+function uploadCSV(){let f=document.getElementById('csvFile').files[0];if(!f) return alert('Choose CSV file');let r=new FileReader();r.onload=e=>{e.target.result.split('\n').forEach(line=>{let p=line.split(',');if(p.length>=2&&p[0].trim()){let name=p[0].trim(),phone=(p[1]||'').trim(),cat=(p[2]||'Regular').trim();let norm=phone.replace(/\D/g,'');if(!members.some(m=>m.phone.replace(/\D/g,'')===norm&&norm)) members.push({name,phone,category:cat,months:{},paid:0});}});saveAll();renderAll();document.getElementById('upMsg').innerText='Upload done & merged — duplicates skipped. Total: '+members.length;};r.readAsText(f);}
+function getPaid(m){let total=0;Object.values(m.months||{}).forEach(v=>total+=v);return total;}
+function spreadPayment(member,amount){
+  // Extra balance first fills previous partial month, then moves forward in order
+  let remaining=amount;
+  for(let i=0;i<12&&remaining>0;i++){let mon=MONTHS[i];let cur=member.months[mon]||0;let need=MONTH_FEE-cur;if(need>0){let add=Math.min(need,remaining);member.months[mon]=cur+add;remaining-=add;}}
+  member.paid=getPaid(member);
+  return amount-remaining;
 }
-function go(p){if(!canV(p))return;page=p;F={};$("main").innerHTML=P[p].shell();
- document.querySelectorAll("#nav button").forEach(b=>b.className="px-3 py-1.5 rounded-full text-sm font-bold whitespace-nowrap "+(b.dataset.p==p?"bg-[#0E7A3E] text-white":"bg-slate-100"));fill()}
-function fill(){$("cnt").textContent=members.length+" members";P[page].fill()}
-
-/* ================= DASHBOARD ================= */
-P.dashboard={shell:()=>`<div id="b"></div>`,fill(){
- const act=members.filter(m=>!m.exempt),exp=act.length*Y(),col=members.reduce((s,m)=>s+paid(m),0),out=members.reduce((s,m)=>s+owed(m),0),
- rate=exp?(act.reduce((s,m)=>s+paid(m),0)/exp*100).toFixed(1):"0.0";
- const recent=payments.slice(-8).reverse().map(p=>{const m=members.find(x=>x.id==p.mid);return`<div class="flex justify-between bg-slate-50 p-2 rounded-lg text-sm"><span><b>${esc(m?m.name:"Removed member")}</b> <span class="text-xs text-slate-500">${p.month} • ${esc(p.method)}</span></span><b class="${p.amount<0?"text-red-600":"text-emerald-600"}">${N(p.amount)}</b></div>`}).join("")||"<p class='text-sm text-slate-400'>No payments yet.</p>";
- const top=members.filter(m=>!m.exempt&&paid(m)==0).slice(0,8).map((m,i)=>`<div class="flex justify-between bg-red-50 p-2 rounded-lg text-sm"><span>${i+1}. ${esc(m.name)}</span><b class="text-red-600">${N(Y())}</b></div>`).join("")||"<p class='text-sm text-slate-400'>No nil-paid members.</p>";
- $("b").innerHTML=`<div class="grid grid-cols-2 lg:grid-cols-5 gap-3">${[["Members",members.length],["Expected "+S.year,N(exp)],["Collected",N(col)],["Outstanding",N(out)],["Collection rate",rate+"%"]].map(([a,v])=>`<div class="c"><p class="text-xs font-bold text-slate-500">${a}</p><p class="text-xl font-black mt-1">${v}</p></div>`).join("")}</div>
- <div class="grid grid-cols-4 gap-3 mt-3">${["Paid","Partial","Unpaid","Exempt"].map(s=>`<div class="c text-center"><p class="text-2xl font-black">${members.filter(m=>stat(m)==s).length}</p><span class="tag ${TC[s]}">${s}</span></div>`).join("")}</div>
- <div class="grid lg:grid-cols-3 gap-4 mt-4"><div class="c lg:col-span-2 overflow-x-auto"><div class="flex justify-between"><h3 class="font-black">By district</h3><button class="bs" onclick="dlSummary()">⬇ Download</button></div>
- <table class="w-full text-sm mt-2"><tr class="bg-slate-100"><th>District</th><th>Members</th><th>Expected</th><th>Collected</th><th>Outstanding</th><th>Rate</th></tr>${DIST.map(d=>{const l=members.filter(m=>m.district==d&&!m.exempt),e=l.length*Y(),c=l.reduce((s,m)=>s+paid(m),0);return`<tr class="border-t"><td class="font-bold">${d}</td><td>${l.length}</td><td>${N(e)}</td><td class="text-emerald-700 font-bold">${N(c)}</td><td class="text-red-600">${N(Math.max(0,e-c))}</td><td class="font-bold">${e?(c/e*100).toFixed(1):0}%</td></tr>`}).join("")}</table></div>
- <div class="c"><h3 class="font-black">Nil-paid members</h3><div class="space-y-2 mt-2">${top}</div></div></div>
- <div class="c mt-4"><h3 class="font-black">Recent payments</h3><div class="space-y-2 mt-2">${recent}</div></div>`}};
-function dlSummary(){dl(`${S.org}_summary_${S.year}.csv`,[["Name","ID","Phone","District","Cadre","Status","Exempt","Paid","Expected","Balance","Payment status"],...members.map(m=>[m.name,m.id,m.phone,m.district,m.cadre,m.status,m.exempt?"YES":"NO",paid(m),m.exempt?0:Y(),owed(m),stat(m)])])}
-
-/* ================= MEMBERS + AI UPLOAD ================= */
-P.admin={shell:()=>`<div class="flex gap-2"><button class="b" onclick="tab('m')">👥 Members</button><button class="b2" onclick="tab('u')">🤖 AI Upload</button></div>
-<div id="tm" class="c mt-3"><div class="flex gap-2 flex-wrap"><input class="in flex-1 min-w-[200px]" placeholder="🔍 Name, ID or phone" oninput="F.q=this.value;P.admin.fill()">
-<select class="in w-auto" onchange="F.d=this.value;P.admin.fill()"><option value="">All districts</option>${opt(DIST)}</select>
-<select class="in w-auto" onchange="F.s=this.value;P.admin.fill()"><option value="">All payment</option>${opt(["Paid","Partial","Unpaid","Exempt"])}</select>
-<button class="b" onclick="mForm()">+ Add member</button></div><p id="mc" class="text-xs text-slate-500 mt-2"></p>
-<div class="overflow-x-auto mt-2"><table class="w-full text-sm min-w-[820px]"><tbody id="mt"></tbody></table></div></div>
-<div id="tu" class="c mt-3 hidden"><h3 class="font-black">🤖 AI Upload Assistant</h3><p id="aik" class="text-sm text-slate-500 mt-1"></p>
-<div class="flex gap-2 mt-3"><input id="qk" type="password" autocomplete="off" class="in" placeholder="Paste Gemini API key here"><button class="b whitespace-nowrap" onclick="quickKey()">Save key</button></div>
-<input type="file" id="fl" accept=".xlsx,.xls,.csv" onchange="onFile(event)" class="in mt-3">
-<div id="shRow" class="hidden flex gap-2 mt-3"><select id="sh" class="in"></select><button class="b whitespace-nowrap" onclick="analyse()">Analyse file</button></div>
-<p id="aiMsg" class="text-sm mt-3"></p><div id="aiPrev"></div></div>`,
-fill(){const q=(F.q||"").toLowerCase(),l=members.filter(m=>(!q||m.name.toLowerCase().includes(q)||String(m.id).toLowerCase().includes(q)||(m.phone||"").includes(q))&&(!F.d||m.district==F.d)&&(!F.s||stat(m)==F.s)),e=canE("edit_members");
- $("mc").textContent=l.length+" shown • "+members.length+" total";
- $("mt").innerHTML=`<tr class="bg-slate-900 text-white"><th>ID</th><th>Name</th><th>Phone</th><th>District</th><th>Cadre</th><th>Paid</th><th>Owed</th><th>Status</th><th></th></tr>`+
- l.slice(0,400).map(m=>`<tr class="border-t ${m.post?"bg-yellow-50":""} ${m.status=="Inactive"?"opacity-50":""}"><td class="font-bold">${esc(m.id)}</td><td class="font-bold">${esc(m.name)}<div class="text-[11px] font-normal text-slate-500">${m.post?"⭐ "+esc(m.post):""} ${m.exempt?"🛡️ exempt":""}</div></td><td>${esc(m.phone)}</td><td>${esc(m.district)}</td><td>${esc(m.cadre)}</td><td class="text-emerald-700 font-bold">${N(paid(m))}</td><td class="text-red-600 font-bold">${N(owed(m))}</td><td>${tag(m)}</td><td class="whitespace-nowrap">${e?`<button class="bs" onclick="mForm('${esc(m.id)}')">Edit</button> <button class="b2 !py-1 !px-2 text-xs" onclick="togActive('${esc(m.id)}')">${m.status=="Active"?"Deactivate":"Activate"}</button> <button class="bd" onclick="delMember('${esc(m.id)}')">🗑</button>`:""}</td></tr>`).join("")||`<tr><td colspan="9" class="p-6 text-center text-slate-400">No members match.</td></tr>`;
- $("aik").innerHTML=gk()?"Gemini key found ✓ — Gemini reads your file, finds the right columns and cleans each row.":"No Gemini key saved. Add one in <b>Settings</b> for AI reading; until then built-in rules are used.";
- renderAI()}};
-function quickKey(){const k=$("qk").value.trim();if(!k)return alert("Paste the key first");localStorage.setItem("gemini_api_key",k);$("qk").value="";fill();alert("Gemini key saved in this browser ✓")}
-function tab(t){$("tm").classList.toggle("hidden",t!="m");$("tu").classList.toggle("hidden",t!="u")}
-function mForm(id){if(!canE("edit_members"))return alert("No edit access");
- const m=members.find(x=>x.id==id)||{name:"",id:"",phone:"",district:DIST[0],cadre:CAD[0],post:"",exempt:false};
- openM(`<h3 class="font-black text-lg">${id?"Edit":"Add"} member</h3><div class="space-y-2 mt-3"><input id="fn" class="in" placeholder="Full name *" value="${esc(m.name)}"><input id="fi" class="in" placeholder="Oracle ID (blank = auto)" value="${esc(m.id)}" ${id?"disabled":""}><input id="fp" class="in" placeholder="Phone" value="${esc(m.phone)}"><select id="fd" class="in">${opt(DIST,m.district)}</select><select id="fc" class="in">${opt(CAD,m.cadre)}</select>
- <input id="fo" class="in" list="posts" placeholder="Executive post (optional)" value="${esc(m.post)}"><datalist id="posts">${S.posts.map(p=>`<option>${esc(p)}</option>`).join("")}</datalist>
- <label class="flex gap-2 font-bold text-sm"><input type="checkbox" id="fe" ${m.exempt?"checked":""}> Exempt from dues</label>
- <div class="flex gap-2"><button class="b flex-1" onclick="saveM('${esc(id||"")}')">Save member</button><button class="b2 flex-1" onclick="closeM()">Cancel</button></div></div>`)}
-function saveM(id){const name=$("fn").value.trim().toUpperCase();if(!name)return alert("Enter the full name");
- const o={name,phone:cleanPhone($("fp").value),district:$("fd").value,cadre:$("fc").value,post:$("fo").value.trim().toUpperCase(),exempt:$("fe").checked};
- if(id)Object.assign(members.find(x=>x.id==id),o);
- else{const nid=$("fi").value.trim().replace(/[^\w.\-\/]/g,"")||autoId();if(members.some(x=>String(x.id)==nid))return alert("That ID already exists");members.push({id:nid,status:"Active",mo:Array(12).fill(0),...o})}
- if(o.post&&!S.posts.includes(o.post))S.posts.push(o.post);closeM();save()}
-function togActive(id){const m=members.find(x=>x.id==id);m.status=m.status=="Active"?"Inactive":"Active";save()}
-function delMember(id){if(!canE("edit_members"))return;if(confirm("Delete this member and all their payments?")){members=members.filter(m=>m.id!=id);payments=payments.filter(p=>p.mid!=id);save()}}
-
-/* ---- cleaning (applied to AI output too — never trust it blindly) ---- */
-function cleanPhone(s){let p=String(s??"").split(/[\/,;]/)[0].replace(/\D/g,"");if(p.startsWith("234"))p="0"+p.slice(3);if(p.length==10)p="0"+p;return p}
-function guessCadre(s){const t=String(s||"").toLowerCase();return CAD.find(c=>c.toLowerCase()==t)||(t.includes("principal")?CAD[6]:t.includes("senior")&&t.includes("technologist")?CAD[4]:t.includes("technologist")?CAD[3]:t.includes("senior")?CAD[2]:t.includes("higher")?CAD[1]:t.includes("officer")?CAD[5]:t.includes("tech")?CAD[0]:"Others")}
-function norm(r){const up=s=>String(s??"").toUpperCase().replace(/\s+/g," ").trim();
- let d=up(r.district);const dm=d.match(/\d/);d=/PHC/.test(d)?"PHCB":dm&&dm[0]>=1&&dm[0]<=6?"DISTRICT "+dm[0]:DIST.includes(d)?d:"";
- return{name:up(r.name).replace(/[^A-Z\s'.\-]/g,"").replace(/\s+/g," ").trim(),id:String(r.id??"").replace(/[^\w.\-\/]/g,"").slice(0,30),phone:cleanPhone(r.phone),district:d,cadre:guessCadre(r.cadre),
-  post:up(r.post).replace(/[^A-Z\s.\-]/g,"").trim(),months:Array.from({length:12},(_,i)=>Math.max(0,+(r.months||[])[i]||0)),note:String(r.note||""),issues:[],inc:true}}
-
-/* ---- file reading ---- */
-function onFile(e){const f=e.target.files[0];if(!f)return;const rd=new FileReader();
- rd.onload=ev=>{try{wb=XLSX.read(ev.target.result,{type:"array"});const n=wb.SheetNames;$("sh").innerHTML=opt(n,n.find(x=>x.includes(String(S.year)))||n[0]);$("shRow").classList.remove("hidden");$("aiMsg").textContent="Pick the sheet with members and press Analyse.";aiRows=[];renderAI()}catch(x){alert("Could not read file: "+x.message)}};
- rd.readAsArrayBuffer(f);e.target.value=""}
-async function analyse(){if(!canE("edit_members"))return alert("No edit access");
- const msg=t=>$("aiMsg").innerHTML=t;
- const rows=XLSX.utils.sheet_to_json(wb.Sheets[$("sh").value],{header:1,defval:""}).map((r,i)=>({n:i+1,c:r.map(x=>String(x).trim())})).filter(r=>r.c.some(Boolean));
- if(!rows.length)return msg("That sheet is empty.");
- let hi=rows.findIndex((r,i)=>i<15&&/oracle|name|phone|district/i.test(r.c.join(" "))&&r.c.filter(Boolean).length>=3);if(hi<0)hi=0;
- const head=rows[hi],data=rows.slice(hi+1);let out,warn="",ai=false;
- if(gk()){try{out=[];for(let i=0;i<data.length;i+=40){msg(`🤖 Gemini is reading rows ${i+1}–${Math.min(i+40,data.length)} of ${data.length}…`);out.push(...await gem(head,data.slice(i,i+40)))}ai=true}
-  catch(e){warn=`⚠️ Gemini failed (${esc(e.message)}). Built-in rules used instead. `;out=local(head,data)}}
- else out=local(head,data);
- aiRows=out.map(norm).filter(r=>r.name||r.id);const seen=new Set();
- aiRows.forEach(r=>{const ex=r.id&&members.find(m=>String(m.id)==r.id);r.dup=!!ex;
-  if(r.id&&seen.has(r.id)){r.dup=true;r.inc=false;r.issues.push("Repeated in this file")}if(r.id)seen.add(r.id);
-  if(!r.name)r.issues.push("Missing name");if(!r.id)r.issues.push("No Oracle ID – will auto-generate");
-  if(r.phone&&r.phone.length!=11)r.issues.push("Phone not 11 digits");if(!r.district)r.issues.push("District unclear – set to DISTRICT 1, check it");
-  if(r.name&&members.some(m=>m.name==r.name&&String(m.id)!=r.id))r.issues.push("Same name exists under another ID")});
- msg(`${warn}${ai?"🤖 Gemini":"Built-in rules"} read <b>${aiRows.length}</b> members (header on row ${head.n}). Review below, untick any row to skip it, then confirm.`);renderAI()}
-function local(head,data){const h=head.c.map(x=>x.toLowerCase().replace(/[^a-z]/g,"")),f=(...k)=>h.findIndex(x=>k.some(y=>x.includes(y)));
- const ci={id:f("oracle","staffno","employee"),name:f("fullname","name"),phone:f("phone","gsm","mobile"),district:f("district"),cadre:f("designation","cadre","rank","grade"),post:f("post","position","office")};
- const full=["january","february","march","april","may","june","july","august","september","october","november","december"];
- const mc=MO.map((m,i)=>h.findIndex(x=>x==m.toLowerCase()||x==full[i]));
- return data.filter(r=>!/total|grand/i.test(r.c[ci.name]||"")).map(r=>{const g=k=>ci[k]>=0?r.c[ci[k]]:"";
-  return{name:g("name"),id:g("id"),phone:g("phone"),district:g("district"),cadre:g("cadre"),post:g("post"),months:mc.map(i=>i>=0?parseFloat(String(r.c[i]).replace(/,/g,""))||0:0),note:""}})}
-
-/* ---- Gemini ---- */
-const SCHEMA={type:"ARRAY",items:{type:"OBJECT",properties:{name:{type:"STRING"},id:{type:"STRING"},phone:{type:"STRING"},district:{type:"STRING"},cadre:{type:"STRING"},post:{type:"STRING"},months:{type:"ARRAY",items:{type:"NUMBER"}},note:{type:"STRING"}},required:["name","id","phone","district","cadre","post","months","note"]}};
-async function gem(head,rows){
- const prompt=`You clean member lists for a Nigerian health records association (dues tracking).
-Header row: ${head.c.join(" | ")}
-Data rows (row number | cells, in the same column order as the header):
-${rows.map(r=>r.n+" | "+r.c.join(" | ")).join("\n")}
-
-Return a JSON array with one object per real member row. Skip titles, repeated headers, totals, blank or note rows.
-Rules:
-- name: full name in UPPERCASE.
-- id: Oracle / staff number as text, "" if none.
-- phone: Nigerian 11-digit number starting with 0 ("" if not valid). If two numbers, use the first.
-- district: exactly one of ${DIST.join(", ")} (D5, five, 5th -> DISTRICT 5; PHC Board -> PHCB), "" if unknown.
-- cadre: exactly one of ${CAD.join(", ")}.
-- post: executive office only (e.g. CHAIRMAN, TREASURER, DISTRICT HEAD), otherwise "".
-- months: 12 numbers, Jan to Dec, naira paid in each month column (0 if blank or no month columns).
-- note: short reason if anything is uncertain, otherwise "".
-Never invent data.`;
- const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(S.model||"gemini-2.5-flash")}:generateContent`,
-  {method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":gk()},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{temperature:0,responseMimeType:"application/json",responseSchema:SCHEMA}})});
- if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error(j.error?.message||"HTTP "+r.status)}
- const j=await r.json(),t=j.candidates?.[0]?.content?.parts?.[0]?.text;if(!t)throw new Error("Empty reply");
- const a=JSON.parse(t);if(!Array.isArray(a))throw new Error("Unexpected format");return a}
-
-function renderAI(){const el=$("aiPrev");if(!el)return;if(!aiRows.length){el.innerHTML="";return}
- const nd=aiRows.filter(r=>r.dup).length,ck=aiRows.filter(r=>r.issues.length&&!r.dup).length;
- el.innerHTML=`<p class="text-sm font-bold mt-3">${aiRows.length} rows • ${aiRows.length-nd} new • ${nd} already exist • ${ck} need checking</p>
- <label class="flex gap-2 text-sm font-bold mt-2"><input type="checkbox" id="upd"> Update existing members (matched by Oracle ID) with this file's details and monthly payments</label>
- <div class="overflow-auto mt-2 max-h-[480px]"><table class="w-full text-xs min-w-[780px]"><thead class="bg-slate-900 text-white sticky top-0"><tr><th></th><th>Name</th><th>ID</th><th>Phone</th><th>District</th><th>Cadre</th><th>Paid in file</th><th>Check</th></tr></thead><tbody>
- ${aiRows.map((r,i)=>`<tr class="border-t ${r.dup?"bg-red-50":r.issues.length?"bg-amber-50":""}"><td><input type="checkbox" ${r.inc?"checked":""} onchange="aiRows[${i}].inc=this.checked"></td><td class="font-bold">${esc(r.name)}${r.post?" ⭐ "+esc(r.post):""}</td><td>${esc(r.id)||"auto"}</td><td>${esc(r.phone)}</td><td>${esc(r.district)}</td><td>${esc(r.cadre)}</td><td>${N(r.months.reduce((a,b)=>a+b,0))}</td><td class="text-red-600">${r.dup?"Exists. ":""}${esc(r.issues.concat(r.note?[r.note]:[]).join(" • "))}</td></tr>`).join("")}</tbody></table></div>
- <button class="b mt-3" onclick="confirmUp()">Confirm upload</button>`}
-function confirmUp(){if(!canE("edit_members"))return alert("No edit access");const upd=$("upd").checked;let a=0,u=0,s=0;
- aiRows.filter(r=>r.inc).forEach(r=>{let m=r.id&&members.find(x=>String(x.id)==r.id);
-  if(m&&!upd){s++;return}
-  if(!m){m={id:r.id||autoId(),name:r.name||"UNNAMED",phone:r.phone,district:r.district||DIST[0],cadre:r.cadre,status:"Active",post:r.post,exempt:false,mo:Array(12).fill(0)};members.push(m);a++}
-  else{Object.assign(m,{name:r.name||m.name,phone:r.phone||m.phone,district:r.district||m.district,cadre:r.cadre,post:r.post||m.post});u++}
-  r.months.forEach((v,i)=>{if(v>0)setMonth(m,i,v,"Finance File")});
-  if(r.post&&!S.posts.includes(r.post))S.posts.push(r.post)});
- aiRows=[];$("aiMsg").textContent=`✅ ${a} added • ${u} updated • ${s} skipped (already exist).`;save()}
-
-/* ================= TRACKER ================= */
-P.tracker={shell:()=>`<div class="c"><h2 class="font-black text-xl">📝 Tracker <span id="tc" class="text-sm font-normal text-slate-500"></span></h2>
-<div class="flex gap-2 flex-wrap mt-3"><input class="in flex-1 min-w-[200px]" placeholder="🔍 Name or ID" oninput="F.q=this.value;P.tracker.fill()"><select class="in w-auto" onchange="F.s=this.value;P.tracker.fill()"><option value="">All</option>${opt(["Paid","Partial","Unpaid","Exempt"])}</select><select class="in w-auto" onchange="F.d=this.value;P.tracker.fill()"><option value="">All districts</option>${opt(DIST)}</select></div>
-<p class="text-xs text-slate-500 mt-2">Type the amount paid in a month. Each change is recorded as a payment, so it also shows under Payments.</p></div>
-<div class="c mt-3 overflow-x-auto"><table class="text-sm min-w-[1000px] w-full"><thead><tr class="bg-slate-900 text-white"><th>Member</th>${MO.map(m=>`<th class="text-center">${m}</th>`).join("")}<th>Total</th><th>Owed</th><th>Status</th></tr></thead><tbody id="tb"></tbody></table></div>`,
-fill(){const q=(F.q||"").toLowerCase(),l=members.filter(m=>(!q||m.name.toLowerCase().includes(q)||String(m.id).toLowerCase().includes(q))&&(!F.s||stat(m)==F.s)&&(!F.d||m.district==F.d)),e=canE("edit_tracker");
- $("tc").textContent=l.length+" shown";
- $("tb").innerHTML=l.slice(0,300).map(m=>`<tr class="border-t"><td class="min-w-[180px]"><b>${esc(m.name)}</b><div class="text-[11px] text-slate-500">${esc(m.id)} • ${esc(m.district)} ${m.post?"• ⭐ "+esc(m.post):""} ${m.exempt?"• 🛡️ exempt":""}</div></td>${m.mo.map((a,i)=>`<td class="!p-1"><input type="number" min="0" ${!e||m.exempt?"disabled":""} class="mi ${a>=S.monthly?"p":a>0?"a":""}" value="${a||""}" placeholder="0" onchange="updT('${esc(m.id)}',${i},this.value)"></td>`).join("")}<td class="font-black text-emerald-700">${N(paid(m))}</td><td class="font-black text-red-600">${N(owed(m))}</td><td>${tag(m)}</td></tr>`).join("")||`<tr><td colspan="16" class="p-6 text-center text-slate-400">No members.</td></tr>`}};
-function updT(id,i,v){if(!canE("edit_tracker"))return alert("No edit access");const m=members.find(x=>x.id==id);if(!m||m.exempt)return;setMonth(m,i,Math.max(0,parseFloat(v)||0),"Tracker");save()}
-
-/* ================= PAYMENTS ================= */
-const METHODS=["Cash","Bank Transfer","POS","Cheque","Not recorded"];
-P.payments={shell:()=>`<div class="grid lg:grid-cols-3 gap-4 items-start"><div class="c lg:sticky lg:top-20"><h3 class="font-black" id="pt">Record payment</h3>
-<label class="text-xs font-bold block mt-3">Member (type name or ID)</label><input id="pm" list="ml" class="in" autocomplete="off"><datalist id="ml"></datalist>
-<label class="text-xs font-bold block mt-3">Start month</label><select id="pmo" class="in">${opt(MO)}</select>
-<label class="text-xs font-bold block mt-3">Amount (₦)</label><input id="pa" type="number" min="1" class="in" placeholder="e.g. 6000">
-<p class="text-[11px] text-slate-500 mt-1">Fills ${N(S.monthly)} per month from the start month, then any earlier unpaid months.</p>
-<label class="text-xs font-bold block mt-3">Method</label><select id="pme" class="in">${opt(METHODS)}</select>
-<label class="text-xs font-bold block mt-3">Date</label><input id="pd" type="date" class="in" value="${today()}">
-<button class="b w-full mt-4" onclick="savePay()">Save payment</button><button id="pc" class="b2 w-full mt-2 hidden" onclick="cancelPay()">Cancel edit</button></div>
-<div class="c lg:col-span-2"><h3 class="font-black">Payment history</h3><input class="in mt-3" placeholder="🔍 Member name or ID" oninput="F.q=this.value;P.payments.fill()">
-<div class="grid grid-cols-3 gap-2 mt-2"><select class="in" onchange="F.mo=this.value;P.payments.fill()"><option value="">All months</option>${opt(MO)}</select><select class="in" onchange="F.me=this.value;P.payments.fill()"><option value="">All methods</option>${opt(METHODS.concat(["Tracker","Finance File","Legacy adjustment"]))}</select><select class="in" onchange="F.d=this.value;P.payments.fill()"><option value="">All districts</option>${opt(DIST)}</select></div>
-<div class="flex justify-between items-center mt-3"><span id="pcnt" class="text-xs text-slate-500"></span><button class="bs" onclick="dlPay()">⬇ Download filtered</button></div><div id="pl" class="mt-2 space-y-2 max-h-[600px] overflow-y-auto"></div></div></div>`,
-fill(){$("ml").innerHTML=memList();const l=payFiltered(),e=canE("edit_payments");
- $("pcnt").textContent=l.length+" payments • "+N(l.reduce((s,p)=>s+p.amount,0));
- $("pl").innerHTML=l.slice(0,300).map(p=>{const m=members.find(x=>x.id==p.mid);return`<div class="flex justify-between items-center bg-slate-50 p-3 rounded-xl gap-2"><div class="min-w-0"><p class="font-bold text-sm truncate">${esc(m?m.name:"Removed member")}</p><p class="text-xs text-slate-500">${esc(m?m.district:"")} • ${p.month} • ${esc(p.method)} • ${esc(p.date||"")}</p></div><div class="flex gap-1 items-center shrink-0"><b class="${p.amount<0?"text-red-600":"text-emerald-600"} mr-1">${N(p.amount)}</b>${e?`<button class="bs" onclick="editPay('${p.id}')">Edit</button><button class="bd" onclick="delPay('${p.id}')">Delete</button>`:""}</div></div>`}).join("")||"<p class='text-sm text-slate-400'>No payments.</p>"}};
-function payFiltered(){const q=(F.q||"").toLowerCase();return payments.slice().reverse().filter(p=>{const m=members.find(x=>x.id==p.mid);return(!q||(m&&(m.name.toLowerCase().includes(q)||String(m.id).toLowerCase().includes(q))))&&(!F.mo||p.month==F.mo)&&(!F.me||p.method==F.me)&&(!F.d||(m&&m.district==F.d))})}
-function savePay(){if(!canE("edit_payments"))return alert("No edit access");
- const m=byInput($("pm").value),amt=parseFloat($("pa").value);if(!m)return alert("Pick a member from the list");if(!(amt>0))return alert("Enter an amount");if(m.exempt)return alert("This member is exempt");
- const base=Array(12).fill(0);payments.forEach(p=>{if(p.mid==m.id&&p.id!=editId)p.alloc.forEach((v,i)=>base[i]+=v)});
- const{a,left}=spread(base,amt,MO.indexOf($("pmo").value));if(left>0)return alert(`That is ${N(left)} more than ${m.name} still owes for ${S.year}.`);
- const rec={mid:m.id,month:$("pmo").value,amount:amt,method:$("pme").value,date:$("pd").value||today(),alloc:a};
- if(editId){const p=payments.find(x=>x.id==editId),om=members.find(x=>x.id==p.mid);Object.assign(p,rec);if(om)derive(om)}else payments.push({id:pid(),by:cur.user,...rec});
- derive(m);cancelPay();save();alert("Payment saved ✓")}
-function editPay(id){if(!canE("edit_payments"))return;const p=payments.find(x=>x.id==id),m=members.find(x=>x.id==p.mid);if(p.amount<=0||!m)return alert("Adjustments cannot be edited. Delete it or add a new payment.");
- editId=id;$("pm").value=m.name+" — "+m.id;$("pmo").value=p.month;$("pa").value=p.amount;$("pme").value=p.method;$("pd").value=p.date||today();$("pt").textContent="Edit payment";$("pc").classList.remove("hidden")}
-function cancelPay(){editId=null;$("pa").value="";$("pt").textContent="Record payment";$("pc").classList.add("hidden")}
-function delPay(id){if(!canE("edit_payments"))return;if(!confirm("Delete this payment?"))return;const p=payments.find(x=>x.id==id),m=members.find(x=>x.id==p.mid);payments=payments.filter(x=>x.id!=id);if(m)derive(m);save()}
-function dlPay(){dl(`Payments_${S.year}.csv`,[["ID","Name","Member ID","District","Month","Amount","Method","Date"],...payFiltered().map(p=>{const m=members.find(x=>x.id==p.mid)||{};return[p.id,m.name,p.mid,m.district,p.month,p.amount,p.method,p.date]})])}
-
-/* ================= DEFAULTERS ================= */
-const defList=()=>{const q=(F.q||"").toLowerCase();return members.filter(m=>!m.exempt&&paid(m)<Y()&&(!F.d||m.district==F.d)&&(!F.w||(F.w=="nil"?paid(m)==0:paid(m)>0))&&(!q||m.name.toLowerCase().includes(q)||String(m.id).toLowerCase().includes(q))).sort((a,b)=>paid(a)-paid(b))};
-P.defaulters={shell:()=>`<div class="c"><h2 class="font-black text-xl">🚨 Defaulters <span id="dc" class="text-sm font-normal text-slate-500"></span></h2>
-<div class="flex gap-2 flex-wrap mt-3"><input class="in flex-1 min-w-[200px]" placeholder="🔍 Name or ID" oninput="F.q=this.value;P.defaulters.fill()"><select class="in w-auto" onchange="F.d=this.value;P.defaulters.fill()"><option value="">All districts</option>${opt(DIST)}</select>
-<select class="in w-auto" onchange="F.w=this.value;P.defaulters.fill()"><option value="">All owing</option><option value="nil">Nil-paid only</option><option value="part">Part-paid only</option></select><button class="bd !py-2" onclick="dlDef()">⬇ Download</button></div></div><div id="dl" class="mt-3 space-y-2"></div>`,
-fill(){const l=defList();$("dc").textContent=l.length+" shown • "+N(l.reduce((s,m)=>s+owed(m),0))+" owed";
- $("dl").innerHTML=l.slice(0,400).map((m,i)=>`<div class="c !p-3 flex gap-3 items-center flex-wrap"><b class="w-8">${i+1}</b><div class="flex-1 min-w-[180px]"><p class="font-bold text-sm">${esc(m.name)} ${m.post?"⭐ "+esc(m.post):""}</p><p class="text-xs text-slate-500">${esc(m.id)} • ${esc(m.phone)||"no phone"} • ${esc(m.district)}</p></div><span class="text-sm">Paid <b>${N(paid(m))}</b></span><b class="text-red-600">Owes ${N(owed(m))}</b></div>`).join("")||"<p class='c text-center text-slate-400'>No defaulters 🎉</p>"}};
-const dlDef=()=>dl(`Defaulters_${S.year}.csv`,[["Name","ID","Phone","District","Paid","Owed"],...defList().map(m=>[m.name,m.id,m.phone,m.district,paid(m),owed(m)])]);
-
-/* ================= REPORTS ================= */
-P.reports={shell:()=>`<div class="c"><h3 class="font-black text-lg">A. Summary ${S.year}</h3><div id="rs" class="mt-3"></div><button class="bs mt-3 !py-2" onclick="dlSummary()">⬇ Download full summary</button></div>
-<div class="c mt-4"><div class="flex justify-between"><h3 class="font-black text-lg">B. Member statement</h3><button class="bs np" onclick="window.print()">🖨 Print</button></div><input id="rm" list="ml" class="in mt-3" placeholder="Type name or ID" oninput="stmt()"><datalist id="ml"></datalist><div id="sb" class="mt-3"></div></div>
-<div class="c mt-4"><h3 class="font-black text-lg">C. Filtered download</h3><div class="grid grid-cols-2 md:grid-cols-4 gap-2 mt-3"><select id="rd" class="in"><option value="">All districts</option>${opt(DIST)}</select><select id="rst" class="in"><option value="">All payment</option>${opt(["Paid","Partial","Unpaid","Exempt"])}</select><select id="rc" class="in"><option value="">All cadres</option>${opt(CAD)}</select><select id="ra" class="in"><option value="">Active + inactive</option><option>Active</option><option>Inactive</option></select></div><button class="b w-full mt-3" onclick="dlFiltered()">⬇ Download filtered report</button></div>
-<div class="c mt-4"><h3 class="font-black text-lg">D. Period report</h3><div class="flex gap-2 items-center flex-wrap mt-3"><select id="pf" class="in w-auto">${opt(MO)}</select> to <select id="pto" class="in w-auto">${opt(MO,"Dec")}</select><button class="bs !py-2" onclick="period()">Calculate</button><b id="pr" class="text-emerald-700 text-sm"></b></div></div>`,
-fill(){$("ml").innerHTML=memList();const act=members.filter(m=>!m.exempt),exp=act.length*Y(),col=members.reduce((s,m)=>s+paid(m),0);
- $("rs").innerHTML=`<div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-center">${["Paid","Partial","Unpaid","Exempt"].map(s=>`<div class="bg-slate-50 p-3 rounded-xl"><p class="text-2xl font-black">${members.filter(m=>stat(m)==s).length}</p><span class="tag ${TC[s]}">${s}</span></div>`).join("")}</div>
- <div class="grid md:grid-cols-3 gap-3 mt-3 text-sm">${[["Expected",N(exp)],["Collected",N(col)],["Outstanding",N(members.reduce((s,m)=>s+owed(m),0))]].map(([a,b])=>`<div class="bg-slate-50 p-3 rounded-xl flex justify-between"><span>${a}</span><b>${b}</b></div>`).join("")}</div>`;stmt()}};
-function stmt(){const m=byInput($("rm")?.value);const el=$("sb");if(!el)return;if(!m){el.innerHTML="<p class='text-sm text-slate-400'>Select a member to see their statement.</p>";return}
- let run=0;el.innerHTML=`<div class="grid md:grid-cols-2 gap-3 text-sm"><div class="bg-slate-50 p-3 rounded-xl"><p><b>${esc(m.name)}</b> • ${esc(m.id)}</p><p>${esc(m.district)} • ${esc(m.cadre)}</p><p>${esc(m.post||"No post")} ${m.exempt?"• 🛡️ exempt":""}</p></div><div class="bg-emerald-50 p-3 rounded-xl"><p>Monthly ${N(S.monthly)} • Yearly ${N(Y())}</p><p>Paid <b>${N(paid(m))}</b> • Owed <b>${N(owed(m))}</b> ${tag(m)}</p></div></div>
- <table class="w-full text-sm mt-3"><tr class="bg-slate-900 text-white"><th>Month</th><th>Paid</th><th>Running total</th><th>Status</th></tr>${MO.map((mo,i)=>{run+=m.mo[i];return`<tr class="border-t"><td class="font-bold">${mo}</td><td>${N(m.mo[i])}</td><td>${N(run)}</td><td>${m.mo[i]>=S.monthly?"✔ Full":m.mo[i]>0?"⚠ Partial":"✘ Not paid"}</td></tr>`}).join("")}</table>`}
-function dlFiltered(){const d=$("rd").value,s=$("rst").value,c=$("rc").value,a=$("ra").value;
- dl(`${S.org}_filtered_${S.year}.csv`,[["Name","ID","Phone","District","Cadre","Status","Post","Exempt","Paid","Expected","Balance","Payment status"],...members.filter(m=>(!d||m.district==d)&&(!s||stat(m)==s)&&(!c||m.cadre==c)&&(!a||m.status==a)).map(m=>[m.name,m.id,m.phone,m.district,m.cadre,m.status,m.post||"",m.exempt?"YES":"NO",paid(m),m.exempt?0:Y(),owed(m),stat(m)])])}
-function period(){const a=MO.indexOf($("pf").value),b=MO.indexOf($("pto").value),lo=Math.min(a,b),hi=Math.max(a,b);
- $("pr").textContent="Collected "+N(members.reduce((s,m)=>s+m.mo.slice(lo,hi+1).reduce((x,y)=>x+y,0),0))+" in this period"}
-
-/* ================= SETTINGS ================= */
-P.settings={shell:()=>`<div class="grid md:grid-cols-2 gap-4"><div class="space-y-4"><div class="c space-y-2"><h3 class="font-black">App & AI settings</h3>
-<label class="text-xs font-bold">Association name</label><input id="so" class="in" value="${esc(S.org)}"><div class="grid grid-cols-2 gap-2"><div><label class="text-xs font-bold">Dues year</label><input id="sy" type="number" class="in" value="${S.year}"></div><div><label class="text-xs font-bold">Monthly dues (₦)</label><input id="sm" type="number" class="in" value="${S.monthly}"></div></div>
-<label class="text-xs font-bold">Gemini model</label><input id="sg" class="in" value="${esc(S.model||"gemini-2.5-flash")}">
-<label class="text-xs font-bold">Gemini API key <span class="font-normal text-slate-500">(stored only in this browser, never in the file or database)</span></label><input id="sk" type="password" class="in" autocomplete="off" placeholder="${gk()?"Saved ✓ – paste to replace":"Paste Gemini API key"}">
-<div class="flex gap-2"><button class="b flex-1" onclick="saveSet()">Save settings</button><button class="b2" onclick="localStorage.removeItem('gemini_api_key');alert('Key removed');go('settings')">Remove key</button></div></div>
-<div class="c space-y-2"><h3 class="font-black">Change my password</h3><input id="cp" type="password" class="in" placeholder="Current password"><input id="np" type="password" class="in" placeholder="New password"><input id="np2" type="password" class="in" placeholder="Confirm new password"><button class="bs !py-2" onclick="changePw()">Change password</button></div></div>
-<div class="space-y-4"><div class="c"><h3 class="font-black">Accounts</h3><div id="ul" class="space-y-2 mt-2"></div><div id="addU" class="mt-3 space-y-2 border-t pt-3"><input id="un" class="in" placeholder="Full name"><div class="grid grid-cols-2 gap-2"><input id="uu" class="in" placeholder="Username"><input id="up" type="password" class="in" placeholder="Password"></div><select id="ur" class="in">${opt(Object.keys(ROLE),"Viewer")}</select><button class="b w-full" onclick="addUser()">+ Create account</button></div></div>
-<div class="c"><h3 class="font-black">Data</h3><button class="b2 w-full mt-2" onclick="backup()">⬇ Download full backup (JSON)</button><button class="bd w-full mt-2 !py-2.5" onclick="clearAll()">🗑 Clear all members & payments (Admin)</button></div></div></div>`,
-fill(){$("ul").innerHTML=users.map(u=>`<div class="bg-slate-50 p-2 rounded-lg flex justify-between items-center gap-2 text-sm"><span><b>${esc(u.name)}</b> @${esc(u.user)} • ${esc(u.role)}</span>${canE("edit_users")&&u.user!="admin"?`<span class="flex gap-1"><button class="bs" onclick="resetPw('${esc(u.user)}')">Reset password</button><button class="bd" onclick="delUser('${esc(u.user)}')">Delete</button></span>`:""}</div>`).join("");
- $("addU").classList.toggle("hidden",!canE("edit_users"))}};
-function saveSet(){if(!canE("edit_settings"))return alert("No edit access");
- S.org=$("so").value.trim()||"LSPHCP AHRIMPN";S.year=parseInt($("sy").value)||2026;S.monthly=parseInt($("sm").value)||2000;S.model=$("sg").value.trim()||"gemini-2.5-flash";
- const k=$("sk").value.trim();if(k)localStorage.setItem("gemini_api_key",k);save(false);alert("Settings saved ✓");go("settings")}
-async function changePw(){const c=$("cp").value,n=$("np").value;if(!n||n!=$("np2").value)return alert("New passwords do not match");
- const u=users.find(x=>String(x.user).toLowerCase()==cur.user),ok=u.ph?u.ph==await sha(cur.user+":"+c):u.pass==c;if(!ok)return alert("Current password is wrong");
- u.ph=await sha(cur.user+":"+n);delete u.pass;save(false);["cp","np","np2"].forEach(i=>$(i).value="");alert("Password changed ✓")}
-async function addUser(){if(!canE("edit_users"))return;const n=$("un").value.trim(),u=$("uu").value.trim().toLowerCase(),p=$("up").value,r=$("ur").value;
- if(!n||!u||!p)return alert("Fill name, username and password");if(users.some(x=>String(x.user).toLowerCase()==u))return alert("Username already exists");
- users.push({name:n,user:u,ph:await sha(u+":"+p),role:r,view:[...ROLE[r].view],edit:[...ROLE[r].edit]});["un","uu","up"].forEach(i=>$(i).value="");save()}
-async function resetPw(u){const p=prompt("New password for @"+u+":");if(!p)return;const x=users.find(y=>y.user==u);x.ph=await sha(String(u).toLowerCase()+":"+p);delete x.pass;save(false);alert("Password reset ✓")}
-function delUser(u){if(u=="admin"||!confirm("Delete @"+u+"?"))return;users=users.filter(x=>x.user!=u);save()}
-function backup(){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify({members,payments,settings:S,date:new Date().toISOString()},null,1)],{type:"application/json"}));a.download=`AHRIMPN_backup_${today()}.json`;a.click()}
-function clearAll(){if(!cur.admin)return alert("Admin only");if(!confirm("Delete ALL members and payments?")||!confirm("This cannot be undone. Continue?"))return;members=[];payments=[];save()}
-
-/* ================= START ================= */
-pull(true);setInterval(()=>pull(false),10000);
+function recordPayment(src){let name=(src==='tracker'?document.getElementById('tName').value:document.getElementById('pName').value).trim();let amt=parseFloat(src==='tracker'?document.getElementById('tAmt').value:document.getElementById('pAmt').value);if(!name||!amt) return alert('Select member and amount');let m=members.find(x=>x.name.toLowerCase()===name.toLowerCase());if(!m) return alert('Member not found — add member first');if(m.category==='Exempted') return alert('This member is exempted from payment');spreadPayment(m,amt);payments.push({name:m.name,amount:amt,months:Object.keys(m.months).filter(k=>m.months[k]>0).join(','),date:new Date().toLocaleDateString(),src});saveAll();renderAll();alert(`Payment saved! ${m.name} paid total ${m.paid} / ${YEAR_TOTAL}. Balance ${YEAR_TOTAL-m.paid}`);}
+function paySuggest(){let q=document.getElementById('pSearch').value.toLowerCase();let div=document.getElementById('pSug');div.innerHTML='';if(!q) return;members.filter(m=>m.name.toLowerCase().includes(q)).slice(0,5).forEach(m=>{let b=document.createElement('button');b.className='ghost';b.innerText=m.name+' — '+m.phone;b.onclick=()=>{document.getElementById('pName').value=m.name;selectedPay=m.name;div.innerHTML='';};div.appendChild(b);});}
+function addExco(){let n=document.getElementById('exName').value.trim();let post=document.getElementById('exPost').value;let custom=document.getElementById('exCustom').value.trim();if(custom) post=custom;if(!n) return alert('Enter member name');exco.push({name:n,post,status:'Active',exempt:false});saveAll();renderAll();alert('Assigned: '+n+' as '+post);}
+function addPost(){let p=prompt('Type new post name:');if(p){let s=document.getElementById('exPost');let o=document.createElement('option');o.text=p;s.appendChild(o);alert('New post created: '+p);}}
+function toggleExempt(i){exco[i].exempt=!exco[i].exempt;let m=members.find(x=>x.name.toLowerCase()===exco[i].name.toLowerCase());if(m) m.category=exco[i].exempt?'Exempted':'Executive';saveAll();renderAll();}
+function vacateExco(i){if(!confirm('Vacate '+exco[i].name+' from office?')) return;exco[i].status='Vacated';saveAll();renderAll();}
+function addFin(type){let d=type==='income'?document.getElementById('incDesc').value:document.getElementById('expDesc').value;let a=parseFloat(type==='income'?document.getElementById('incAmt').value:document.getElementById('expAmt').value);if(!d||!a) return alert('Enter description & amount');fins.push({type,desc:d,amount:a,date:new Date().toLocaleDateString()});saveAll();renderAll();}
+function savePL(){let t=document.getElementById('plTitle').value,b=document.getElementById('plBody').value;if(!t||!b) return alert('Fill title & details');pls.push({title:t,body:b,date:new Date().toLocaleDateString()});saveAll();renderAll();}
+function sendChat(){let to=document.getElementById('chatTo').value;let txt=document.getElementById('chatInput').value.trim();if(!txt) return;chats.push({from:currentUser||'Admin',to,msg:txt,time:new Date().toLocaleTimeString()});saveAll();document.getElementById('chatInput').value='';renderChat();}
+function renderChat(){let sel=document.getElementById('chatTo');let users=['All Members',...members.map(m=>m.name),...exco.map(e=>e.name)];sel.innerHTML=users.map(u=>`<option>${u}</option>`).join('');let to=sel.value||'All Members';let box=document.getElementById('chatBox');box.innerHTML=chats.filter(c=>c.to===to||c.to==='All Members'||c.from===currentUser).map(c=>`<div class="msg"><b>${c.from} → ${c.to}:</b> ${c.msg} <small>${c.time}</small></div>`).join('')||'<small>No messages yet</small>';box.scrollTop=box.scrollHeight;}
+function renderAll(){renderMembers();renderPayments();renderTracker();renderReport();renderFin();renderExco();renderChat();renderAccess();let total=members.length,collected=members.reduce((s,m)=>s+getPaid(m),0);document.getElementById('sTotal').innerText=total;document.getElementById('sCollected').innerText=collected.toLocaleString();document.getElementById('sExpected').innerText=(total*YEAR_TOTAL).toLocaleString();document.getElementById('sDef').innerText=members.filter(m=>getPaid(m)<YEAR_TOTAL&&m.category!=='Exempted').length;}
+function renderMembers(){let q=(document.getElementById('searchMember')?.value||'').toLowerCase();let cat=document.getElementById('filterCat')?.value||'';let st=document.getElementById('filterStatus')?.value||'';let rows=members.filter(m=>(!q||m.name.toLowerCase().includes(q)||(m.phone||'').includes(q))&&(!cat||m.category===cat)).filter(m=>{let p=getPaid(m);if(st==='paid') return p>=YEAR_TOTAL;if(st==='partial') return p>0&&p<YEAR_TOTAL;if(st==='none') return p===0;return true;});document.getElementById('memberRows').innerHTML=rows.map((m,i)=>`<tr><td>${m.name}</td><td>${m.phone}</td><td>${m.category}</td><td>${getPaid(m).toLocaleString()}</td><td>${(YEAR_TOTAL-getPaid(m)).toLocaleString()}</td><td><button class="ghost" onclick="document.getElementById('pName').value='${m.name}';show('pay')">Pay</button></td></tr>`).join('')||'<tr><td colspan=6>No members</td></tr>';}
+function renderPayments(){let q=(document.getElementById('payListSearch')?.value||'').toLowerCase();let cat=document.getElementById('payCatFilter')?.value||'';document.getElementById('payRows').innerHTML=payments.filter(p=>!q||p.name.toLowerCase().includes(q)).filter(p=>!cat||(members.find(m=>m.name===p.name)?.category===cat)).map(p=>`<tr><td>${p.name}</td><td>${p.amount}</td><td>${p.months}</td><td>${p.date}</td></tr>`).join('')||'<tr><td colspan=4>No payments</td></tr>';}
+function renderTracker(){let q=(document.getElementById('tSearch')?.value||'').toLowerCase();let mf=document.getElementById('tMonthFilter')?.value||'';document.getElementById('trackerRows').innerHTML=members.filter(m=>!q||m.name.toLowerCase().includes(q)).map(m=>{let cells=MONTHS.map(mon=>{let v=m.months[mon]||0;return `<td style="${mf&&mf!==mon?'opacity:.3':''}">${v?v:''}</td>`}).join('');return `<tr><td><b>${m.name}</b></td>${cells}<td>${getPaid(m)}</td><td>${YEAR_TOTAL-getPaid(m)}</td></tr>`}).join('');}
+function renderReport(){let t=document.getElementById('repType')?.value||'all';let rows=members.filter(m=>{let p=getPaid(m);if(t==='paid') return p>=YEAR_TOTAL;if(t==='partial') return p>0&&p<YEAR_TOTAL;if(t==='none') return p===0;if(t==='exco') return m.category==='Executive'||m.category==='District Head';return true;});document.getElementById('repRows').innerHTML=rows.map(m=>`<tr><td>${m.name}</td><td>${m.phone}</td><td>${m.category}</td><td>${getPaid(m)}</td><td>${YEAR_TOTAL-getPaid(m)}</td><td>${Object.keys(m.months).filter(k=>m.months[k]>0).join(',')}</td></tr>`).join('');}
+function renderFin(){let inc=fins.filter(f=>f.type==='income').reduce((s,f)=>s+f.amount,0);let exp=fins.filter(f=>f.type==='expenditure').reduce((s,f)=>s+f.amount,0);document.getElementById('finSummary').innerText=`Income: ${inc} | Expenditure: ${exp} | Balance: ${inc-exp}`;document.getElementById('finRows').innerHTML=fins.map(f=>`<tr><td>${f.type}</td><td>${f.desc}</td><td>${f.amount}</td><td>${f.date}</td></tr>`).join('');document.getElementById('plList').innerHTML=pls.map(p=>`<div class="card"><b>${p.title}</b> <small>${p.date}</small><pre>${p.body}</pre></div>`).join('');}
+function renderExco(){document.getElementById('excoList').innerHTML=exco.map((e,i)=>`<div class="card"><b>${e.name}</b> — ${e.post} — ${e.status} ${e.exempt?'(Exempted)':''} <div class="flex"><button class="ghost" onclick="toggleExempt(${i})">${e.exempt?'Remove Exemption':'Exempt from Payment'}</button><button class="red" onclick="vacateExco(${i})">Vacate from Office</button></div></div>`).join('')||'<small>No executives yet</small>';}
+function renderAccess(){let roles=['member','executive'];let pages=[['dash','Dashboard'],['pay','Payment'],['tracker','Tracker'],['fin','Financial'],['report','Report'],['chat','Chat']];document.getElementById('accessBoxes').innerHTML=roles.map(r=>`<div class="card"><b>${r.toUpperCase()} — Admin has full control</b>${pages.map(p=>`<label style="display:block"><input type="checkbox" data-role="${r}" data-page="${p[0]}" data-kind="view" ${access[r]?.view?.includes(p[0])?'checked':''} style="width:auto"> Can SEE ${p[1]} &nbsp; <input type="checkbox" data-role="${r}" data-page="${p[0]}" data-kind="edit" ${access[r]?.edit?.includes(p[0])?'checked':''} style="width:auto"> Can EDIT ${p[1]}</label>`).join('')}</div>`).join('');}
+function saveAccess(){document.querySelectorAll('#accessBoxes input').forEach(inp=>{let r=inp.dataset.role,k=inp.dataset.kind,p=inp.dataset.page;access[r]=access[r]||{view:[],edit:[]};if(inp.checked&&!access[r][k].includes(p)) access[r][k].push(p);if(!inp.checked) access[r][k]=access[r][k].filter(x=>x!==p);});saveAll();document.getElementById('accessMsg').innerText='Access saved!';}
+function downloadFiltered(){let q=(document.getElementById('searchMember').value||'').toLowerCase();let cat=document.getElementById('filterCat').value;let rows=members.filter(m=>(!q||m.name.toLowerCase().includes(q))&&(!cat||m.category===cat));downloadCSV(rows,'members-filtered');}
+function downloadReport(){let t=document.getElementById('repType').value;let rows=members.filter(m=>{let p=getPaid(m);if(t==='paid') return p>=YEAR_TOTAL;if(t==='partial') return p>0&&p<YEAR_TOTAL;if(t==='none') return p===0;return true;});downloadCSV(rows,'report-'+t);}
+function downloadCSV(rows,name){let csv='Name,Phone,Category,Paid,Balance\n'+rows.map(m=>`${m.name},${m.phone},${m.category},${getPaid(m)},${YEAR_TOTAL-getPaid(m)}`).join('\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=name+'.csv';a.click();}
+if(currentUser){document.getElementById('loginPage').classList.add('hidden');document.getElementById('app').classList.remove('hidden');document.getElementById('who').innerText=currentUser+' ('+currentRole+')';renderAll();}
 </script></body></html>
