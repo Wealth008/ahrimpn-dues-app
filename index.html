@@ -1,235 +1,187 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AHRIMPN Dues App - V2</title>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AHRIMPN Dues App - V3</title>
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:Arial;background:#f3f4f6;color:#111}
-header{background:#0f3d2e;color:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:10}
-header b{font-size:18px}button{cursor:pointer;border:0;border-radius:8px;padding:9px 12px;background:#0f3d2e;color:#fff;font-weight:700}
-button.ghost{background:#fff;color:#0f3d2e;border:1px solid #ddd}button.red{background:#b91c1c}button.amber{background:#d97706}
-input,select,textarea{width:100%;padding:10px;border:1px solid #ddd;border-radius:8px;margin:5px 0;background:#fff}
-.card{background:#fff;border-radius:12px;padding:14px;margin:12px;box-shadow:0 2px 8px #0001}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stat{background:#e8f5e9;padding:14px;border-radius:10px;text-align:center}.stat b{font-size:22px;display:block}
-nav{display:flex;gap:8px;overflow:auto;padding:8px 12px;background:#fff;position:sticky;top:53px;z-index:9}
-nav button{white-space:nowrap;background:#eef2f7;color:#111}.flex{display:flex;gap:8px;flex-wrap:wrap}.hidden{display:none!important}
-table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:8px;border-bottom:1px solid #eee;text-align:left;white-space:nowrap}
-.split{display:grid;grid-template-columns:340px 1fr;gap:12px}@media(max-width:800px){.split{grid-template-columns:1fr}.grid{grid-template-columns:1fr 1fr}}
-.freezeL{position:sticky;top:0;background:#fff}.scrollX{overflow:auto;max-height:520px}
-.badge{padding:3px 8px;border-radius:20px;font-size:11px;font-weight:700}.ok{background:#dcfce7}.warn{background:#fef9c3}.bad{background:#fee2e2}
-.chatbox{height:260px;overflow:auto;border:1px solid #ddd;border-radius:8px;padding:8px;background:#fafafa}.msg{padding:7px 10px;border-radius:10px;margin:5px 0;background:#fff;border:1px solid #eee}
-small{color:#666}
-</style></head>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Arial;background:#f1f5f9;color:#0f172a}
+header{background:#0f2a4a;color:#fff;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:20}
+header b{font-size:18px}.top-right{position:relative}
+.profile-btn{background:#fff;color:#0f2a4a;border:0;padding:8px 12px;border-radius:999px;font-weight:700;cursor:pointer;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dropdown{position:absolute;right:0;top:44px;background:#fff;color:#111;width:250px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.25);display:none;overflow:hidden}
+.dropdown.open{display:block}.dropdown div{padding:12px 14px}.dropdown button{width:100%;padding:11px;border:0;background:#ef4444;color:#fff;font-weight:700;cursor:pointer}
+nav{display:flex;gap:8px;overflow:auto;padding:10px;background:#fff;position:sticky;top:56px;z-index:15}
+nav button{white-space:nowrap;border:1px solid #cbd5e1;background:#fff;padding:9px 13px;border-radius:999px;cursor:pointer;font-weight:600}
+nav button.active{background:#0f2a4a;color:#fff}
+main{padding:14px;max-width:900px;margin:auto}.card{background:#fff;border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+input,select,textarea{width:100%;padding:11px;margin:6px 0;border:1px solid #cbd5e1;border-radius:10px;font-size:15px}
+.btn{background:#0f2a4a;color:#fff;border:0;padding:11px 14px;border-radius:10px;font-weight:700;cursor:pointer;width:100%;margin-top:6px}
+.btn2{background:#059669}.btn3{background:#dc2626}.btn4{background:#f59e0b;color:#111}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.member{border:1px solid #e2e8f0;border-radius:12px;padding:11px;margin:8px 0;display:flex;justify-content:space-between;gap:10px}
+.pill{font-size:12px;padding:4px 8px;border-radius:999px;background:#dcfce7}.pill.unpaid{background:#fee2e2}
+.small{font-size:13px;color:#475569}.hidden{display:none!important}
+.chatbox{height:320px;overflow:auto;border:1px solid #e2e8f0;border-radius:12px;padding:10px;background:#f8fafc}
+.msg{padding:9px 11px;border-radius:12px;margin:6px 0;max-width:85%}.me{background:#0f2a4a;color:#fff;margin-left:auto}.ai{background:#fff;border:1px solid #e2e8f0}
+label{font-size:13px;font-weight:600}.check{display:flex;gap:8px;align-items:center;margin:5px 0}.check input{width:auto}
+@media(max-width:600px){.row{grid-template-columns:1fr}}
+</style>
+</head>
 <body>
-<header><b>AHRIMPN DUES</b><span id="who"></span><button class="ghost" onclick="logout()">Logout</button></header>
-
-<!-- LOGIN -->
-<div id="loginPage" class="card" style="max-width:420px;margin:30px auto">
-<h2>Login</h2>
-<select id="loginRole"><option value="admin">Admin</option><option value="member">Member / Staff</option><option value="executive">Executive</option></select>
-<input id="loginName" placeholder="Name / Username">
-<input id="loginPass" type="password" placeholder="Password">
-<button style="width:100%" onclick="doLogin()">Login</button>
-<p style="text-align:center"><a href="#" onclick="forgetPassword();return false">Forget Password?</a></p>
-<p><small>Default Admin: admin / admin123 — change it in Settings after login.</small></p>
+<header>
+<div><b>AHRIMPN Dues</b><div class="small" style="color:#cbd5e1">V3 • Executive System</div></div>
+<div class="top-right">
+<button class="profile-btn" id="profileBtn" onclick="toggleProfile()">👤 Guest ▼</button>
+<div class="dropdown" id="profileDrop">
+<div><b id="pName">Guest</b><br><span class="small" id="pEmail">Not logged in</span><br><span class="small" id="pRole">No role</span></div>
+<button onclick="logout()">Logout / Switch Account</button>
 </div>
-
-<div id="app" class="hidden">
+</div>
+</header>
 <nav id="mainNav">
-<button onclick="show('dash')">Dashboard</button>
-<button onclick="show('admin')">Administration</button>
-<button onclick="show('pay')">Payment</button>
-<button onclick="show('tracker')">Tracker</button>
-<button onclick="show('fin')">Financial</button>
-<button onclick="show('report')">Report</button>
-<button onclick="show('chat')">Chat</button>
-<button onclick="show('settings')">Settings</button>
+<button onclick="show('dash')" id="n-dash" class="active">Dashboard</button>
+<button onclick="show('members')" id="n-members">Members</button>
+<button onclick="show('pay')" id="n-pay">Payment</button>
+<button onclick="show('fin')" id="n-fin">Financial</button>
+<button onclick="show('report')" id="n-report">Report</button>
+<button onclick="show('chat')" id="n-chat">Chat AI</button>
+<button onclick="show('settings')" id="n-settings">Settings</button>
 </nav>
+<main>
+<!-- LOGIN -->
+<section id="view-login" class="card">
+<h2>Login</h2>
+<p class="small">Only executives registered by Admin can login. Default Admin: <b>admin@ahrimpn.com / admin123</b> — change it after login.</p>
+<input id="loginEmail" placeholder="Email e.g. john@gmail.com">
+<input id="loginPass" type="password" placeholder="Password">
+<button class="btn" onclick="doLogin()">Login</button>
+<button class="btn btn4" onclick="openForgot()">Forgot Password? Send Code to Email</button>
+<div id="forgotBox" class="hidden" style="margin-top:12px;border-top:1px solid #e2e8f0;padding-top:10px">
+<p><b>Forgot Password</b></p>
+<input id="forgotEmail" placeholder="Enter your registered email">
+<button class="btn btn2" onclick="sendReset()">Send Reset Code to Email</button>
+<input id="resetCode" placeholder="Enter 6-digit code sent to email">
+<input id="newPass" type="password" placeholder="New password">
+<button class="btn" onclick="doReset()">Reset Password</button>
+<p class="small" id="resetInfo"></p>
+</div>
+</section>
 
 <!-- DASHBOARD -->
-<div id="dash" class="page">
-<div class="card"><h3>Overview</h3><div class="grid">
-<div class="stat">Total Members<b id="sTotal">0</b></div>
-<div class="stat">Total Collected (GHS)<b id="sCollected">0</b></div>
-<div class="stat">Expected (24,000 x Members)<b id="sExpected">0</b></div>
-<div class="stat">Defaulters<b id="sDef">0</b></div>
-</div><p><small>Per member per year: <b>24,000</b> — spread automatically over months.</small></p></div>
-</div>
+<section id="view-dash" class="card hidden"><h2>Dashboard</h2><div class="row"><div class="card"><h3 id="totalMembers">0</h3><span>Total Members</span></div><div class="card"><h3 id="paidMembers">0</h3><span>Paid</span></div></div><div class="card"><h3 id="totalMoney">₦0</h3><span>Total Collected</span></div><p class="small" id="dashInfo"></p><button class="btn btn2" onclick="removeDuplicates()">Remove Duplicates</button></section>
 
-<!-- ADMINISTRATION - ALL MEMBER THINGS ARE SUB-SECTIONS HERE -->
-<div id="admin" class="page hidden">
-<div class="card"><h3>Administration</h3><div class="flex">
-<button onclick="showSub('memList')">Members List</button><button onclick="showSub('memAdd')">Add New Member</button><button onclick="showSub('memUpload')">Upload Members</button><button onclick="showSub('exco')">Assign Executive</button><button onclick="showSub('access')">Access Control</button>
-</div></div>
-
-<div id="memList" class="sub card">
-<h4>Members List</h4>
-<input id="searchMember" placeholder="Search member name / phone..." oninput="renderMembers()">
-<select id="filterCat" onchange="renderMembers()"><option value="">All Categories</option><option>Regular</option><option>Executive</option><option>District Head</option><option>Exempted</option></select>
-<select id="filterStatus" onchange="renderMembers()"><option value="">All Status</option><option value="paid">Fully Paid</option><option value="partial">Partial</option><option value="none">Not Paid</option></select>
-<div class="flex"><button onclick="downloadFiltered()">⬇ Download Filtered List (CSV)</button><button class="amber" onclick="cleanDuplicates()">🧹 Remove Duplicates (By Phone)</button><span id="dupResult"></span></div>
-<div class="scrollX"><table><thead><tr><th>Name</th><th>Phone</th><th>Category</th><th>Paid</th><th>Balance</th><th>Action</th></tr></thead><tbody id="memberRows"></tbody></table></div>
-</div>
-
-<div id="memAdd" class="sub card hidden">
-<h4>Add New Member</h4>
-<input id="nName" placeholder="Full Name"><input id="nPhone" placeholder="Phone e.g 024..."><select id="nCat"><option>Regular</option><option>Executive</option><option>District Head</option></select>
-<button onclick="addMember()">Add Member</button>
-</div>
-
-<div id="memUpload" class="sub card hidden">
-<h4>Upload Members File</h4><p><small>Upload CSV: name,phone,category. Your old uploads are safe — updates do not delete them.</small></p>
-<input type="file" id="csvFile" accept=".csv"><button onclick="uploadCSV()">Upload & Merge</button><p id="upMsg"></p>
-<p><small>Format: <b>Yaw Mensah,0241234567,Regular</b> per line</small></p>
-</div>
-
-<div id="exco" class="sub card hidden">
-<h4>Assign Executive</h4>
-<input id="exName" placeholder="Member name"><select id="exPost"><option>President</option><option>Vice President</option><option>Secretary</option><option>Treasurer</option><option>Organizer</option><option>District Head</option><option>Other Post</option></select>
-<input id="exCustom" placeholder="If Other Post, type post here">
-<div class="flex"><button onclick="addExco()">Assign</button><button class="ghost" onclick="addPost()">+ Create New Post</button></div>
-<div id="excoList"></div>
-</div>
-
-<div id="access" class="sub card hidden">
-<h4>Access Control — Admin Has Full Control</h4>
-<p><small>Tick what each role can SEE and EDIT.</small></p>
-<div id="accessBoxes"></div><button onclick="saveAccess()">Save Access</button><p id="accessMsg"></p>
-</div>
-</div>
+<!-- MEMBERS -->
+<section id="view-members" class="card hidden"><h2>Members</h2><input id="search" placeholder="Search name / phone / ID" oninput="renderMembers()"><div class="row"><input id="mName" placeholder="Full Name"><input id="mPhone" placeholder="Phone"></div><div class="row"><input id="mEmail" placeholder="Email (optional)"><input id="mId" placeholder="Member ID"></div><button class="btn" onclick="addMember()">Add Member</button><div id="memberList"></div></section>
 
 <!-- PAYMENT -->
-<div id="pay" class="page hidden">
-<div class="card"><h3>Payment</h3>
-<p><small>Payment freezes on left, list scrolls on right. Search works here.</small></p>
-<div class="split">
-<div class="card freezeL">
-<h4>Record Payment</h4>
-<input id="pSearch" placeholder="Search member name..." oninput="paySuggest()">
-<div id="pSug"></div>
-<input id="pName" placeholder="Member Name (selected)">
-<input id="pAmt" type="number" placeholder="Amount e.g 3000">
-<select id="pMonth"><option value="">Auto Spread (Recommended)</option><option>Jan</option><option>Feb</option><option>Mar</option><option>Apr</option><option>May</option><option>Jun</option><option>Jul</option><option>Aug</option><option>Sep</option><option>Oct</option><option>Nov</option><option>Dec</option></select>
-<button style="width:100%" onclick="recordPayment('pay')">Save Payment — Auto Spread</button>
-<p><small>Extra balance first clears previous partial month before moving forward. Example: 3000 Jan + 5000 Mar = Jan balanced + Feb etc.</small></p>
-</div>
-<div class="card">
-<input id="payListSearch" placeholder="Search payment list by name..." oninput="renderPayments()">
-<select id="payCatFilter" onchange="renderPayments()"><option value="">All Categories</option><option>Regular</option><option>Executive</option><option>District Head</option><option>Exempted</option></select>
-<div class="scrollX"><table><thead><tr><th>Member</th><th>Amount</th><th>Months Covered</th><th>Date</th></tr></thead><tbody id="payRows"></tbody></table></div>
-</div>
-</div></div>
-</div>
-
-<!-- TRACKER -->
-<div id="tracker" class="page hidden">
-<div class="card"><h3>Tracker</h3><p><small>Tracker now works exactly like Payment Section — same spread.</small></p>
-<input id="tSearch" placeholder="Search tracker by member..." oninput="renderTracker()">
-<select id="tMonthFilter" onchange="renderTracker()"><option value="">All Months</option><option>Jan</option><option>Feb</option><option>Mar</option><option>Apr</option><option>May</option><option>Jun</option><option>Jul</option><option>Aug</option><option>Sep</option><option>Oct</option><option>Nov</option><option>Dec</option></select>
-<div class="flex"><input id="tName" placeholder="Member name" style="max-width:220px"><input id="tAmt" type="number" placeholder="Amount" style="max-width:150px"><button onclick="recordPayment('tracker')">Add Tracker Payment (Spread)</button></div>
-<div class="scrollX"><table><thead><tr><th>Member</th><th>Jan</th><th>Feb</th><th>Mar</th><th>Apr</th><th>May</th><th>Jun</th><th>Jul</th><th>Aug</th><th>Sep</th><th>Oct</th><th>Nov</th><th>Dec</th><th>Total Paid</th><th>Balance</th></tr></thead><tbody id="trackerRows"></tbody></table></div>
-</div>
-</div>
+<section id="view-pay" class="card hidden"><h2>Payment</h2><p class="small">Select member, mark as paid. Monthly dues ₦2,000</p><select id="paySelect"></select><select id="payMonth"><option>January</option><option>February</option><option>March</option><option>April</option><option>May</option><option>June</option><option>July</option><option>August</option><option>September</option><option>October</option><option>November</option><option>December</option></select><button class="btn btn2" onclick="markPaid()">Mark Paid ₦2,000</button><div id="payLog"></div></section>
 
 <!-- FINANCIAL -->
-<div id="fin" class="page hidden">
-<div class="card"><h3>Financial — Income & Expenditure</h3>
-<div class="grid"><div><h4>Add Income</h4><input id="incDesc" placeholder="Description"><input id="incAmt" type="number" placeholder="Amount"><button onclick="addFin('income')">Add Income</button></div>
-<div><h4>Add Expenditure</h4><input id="expDesc" placeholder="Description"><input id="expAmt" type="number" placeholder="Amount"><button onclick="addFin('expenditure')">Add Expenditure</button></div></div>
-<div class="flex" style="margin-top:10px"><b id="finSummary"></b></div>
-<table><thead><tr><th>Type</th><th>Description</th><th>Amount</th><th>Date</th></tr></thead><tbody id="finRows"></tbody></table>
-</div>
-<div class="card"><h3>Trading, Profit & Loss Account (Manual)</h3>
-<input id="plTitle" placeholder="Report Title e.g Q1 Trading Account">
-<textarea id="plBody" rows="6" placeholder="Type your Trading, Profit and Loss details here...&#10;Sales: ...&#10;Cost: ...&#10;Gross Profit: ...&#10;Expenses: ...&#10;Net Profit: ..."></textarea>
-<button onclick="savePL()">Save P&L Report</button><div id="plList"></div>
-</div>
-</div>
+<section id="view-fin" class="card hidden"><h2>Financial</h2><div id="finBox"></div></section>
 
 <!-- REPORT -->
-<div id="report" class="page hidden">
-<div class="card"><h3>Report</h3>
-<div class="flex"><select id="repType" onchange="renderReport()"><option value="all">All Members</option><option value="paid">Fully Paid</option><option value="partial">Partial / Defaulters</option><option value="none">Not Paid</option><option value="exco">Executives Only</option></select>
-<button onclick="downloadReport()">⬇ Download Report (Based on Filter)</button></div>
-<div class="scrollX"><table><thead><tr><th>Name</th><th>Phone</th><th>Category</th><th>Paid</th><th>Balance</th><th>Months Covered</th></tr></thead><tbody id="repRows"></tbody></table></div>
-<p><small>Executives can be exempted or vacated from office in Administration → Assign Executive.</small></p>
-</div>
-</div>
+<section id="view-report" class="card hidden"><h2>Report</h2><div id="reportBox"></div><button class="btn" onclick="downloadReport()">Download Report (Print)</button></section>
 
 <!-- CHAT -->
-<div id="chat" class="page hidden">
-<div class="card"><h3>Chat</h3>
-<label>Chat directly with:</label><select id="chatTo" onchange="renderChat()"></select>
-<div class="chatbox" id="chatBox"></div>
-<div class="flex"><input id="chatInput" placeholder="Type message..." style="flex:1"><button onclick="sendChat()">Send ⬇</button></div>
-<p><small>Messages now drop and show instantly.</small></p>
-</div>
-</div>
+<section id="view-chat" class="card hidden"><h2>Chat AI — Fixed Full Page</h2><p class="small">Ask about dues, members, report. If you add Gemini API key in Settings, it will use real AI. Otherwise it uses smart local AI.</p><div class="chatbox" id="chatBox"><div class="msg ai">Hello! I am AHRIMPN AI. Ask me: How many members? Who has not paid? How much collected?</div></div><input id="chatInput" placeholder="Type your question..."><button class="btn" onclick="sendChat()">Send</button></section>
 
 <!-- SETTINGS -->
-<div id="settings" class="page hidden">
-<div class="card"><h3>Settings</h3>
-<h4>Change Password</h4><input id="newPass" type="password" placeholder="New Password"><button onclick="changePassword()">Change Password</button>
-<h4 style="margin-top:14px">Danger Zone</h4>
-<button class="red" onclick="clearMembers()">🗑 Clear All Members</button>
-<button class="amber" onclick="cleanDuplicates()">🧹 Remove Duplicates</button>
-<p><small>Clear Members asks for confirmation. Your backup file is safe on your phone.</small></p>
+<section id="view-settings" class="card hidden"><h2>Settings</h2>
+<div id="adminOnly">
+<h3>Register Executive (Admin Only)</h3><p class="small">Only Admin can register. Person cannot login until you register them.</p>
+<input id="exName" placeholder="Full Name e.g. Mr John Okafor"><input id="exEmail" placeholder="Email e.g. john@gmail.com"><input id="exPos" placeholder="Position - type anything e.g. Finance Head"><input id="exPass" type="password" placeholder="Set Password for them">
+<p><b>Tick what they can access:</b></p>
+<label class="check"><input type="checkbox" id="pViewM" checked> View Members</label>
+<label class="check"><input type="checkbox" id="pEditM"> Edit / Add Members</label>
+<label class="check"><input type="checkbox" id="pViewMoney"> View Money / Financial</label>
+<label class="check"><input type="checkbox" id="pEditMoney"> Edit Money / Mark Payment</label>
+<label class="check"><input type="checkbox" id="pViewReport"> View Report</label>
+<label class="check"><input type="checkbox" id="pSettings"> Settings / Register Others</label>
+<button class="btn btn2" onclick="registerExec()">Register Executive</button>
+<div id="execList"></div>
+<hr>
+<h3>Email Settings for Forgot Password</h3><p class="small">For real automatic email, create free account at emailjs.com, copy Service ID, Template ID, Public Key. If empty, App will use Email App backup + show code.</p>
+<input id="ejService" placeholder="EmailJS Service ID"><input id="ejTemplate" placeholder="EmailJS Template ID"><input id="ejKey" placeholder="EmailJS Public Key"><input id="gemKey" placeholder="Gemini API Key (optional for Chat AI)">
+<button class="btn" onclick="saveEmailSettings()">Save Email / AI Settings</button>
+<hr>
+<button class="btn btn3" onclick="removeDuplicates()">Remove Duplicates</button>
+<button class="btn btn3" onclick="clearAll()">Clear All Members (Admin)</button>
 </div>
-</div>
-</div>
-
+<div id="notAdmin" class="hidden"><p>You do not have Settings access. Ask Admin to tick Settings for you.</p></div>
+</section>
+</main>
 <script>
-const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-const YEAR_TOTAL=24000, MONTH_FEE=2000;
-let members=JSON.parse(localStorage.getItem('members')||'[]');
-let payments=JSON.parse(localStorage.getItem('payments')||'[]');
-let fins=JSON.parse(localStorage.getItem('fins')||'[]');
-let pls=JSON.parse(localStorage.getItem('pls')||'[]');
-let exco=JSON.parse(localStorage.getItem('exco')||'[]');
-let chats=JSON.parse(localStorage.getItem('chats')||'[]');
-let access=JSON.parse(localStorage.getItem('access')||'{"member":{"view":["dash","pay"],"edit":[]},"executive":{"view":["dash","pay","tracker","report"],"edit":["pay"]}}');
-let currentUser=localStorage.getItem('currentUser')||'';
-let currentRole=localStorage.getItem('currentRole')||'admin';
-let selectedPay='';
-function saveAll(){localStorage.setItem('members',JSON.stringify(members));localStorage.setItem('payments',JSON.stringify(payments));localStorage.setItem('fins',JSON.stringify(fins));localStorage.setItem('pls',JSON.stringify(pls));localStorage.setItem('exco',JSON.stringify(exco));localStorage.setItem('chats',JSON.stringify(chats));localStorage.setItem('access',JSON.stringify(access));}
-function doLogin(){let n=document.getElementById('loginName').value.trim()||'Admin';let r=document.getElementById('loginRole').value;let p=document.getElementById('loginPass').value;let saved=localStorage.getItem('adminPass')||'admin123';if(r==='admin'&&p!==saved) return alert('Wrong password. Default is admin123 or use Forget Password');currentUser=n;currentRole=r;localStorage.setItem('currentUser',n);localStorage.setItem('currentRole',r);document.getElementById('loginPage').classList.add('hidden');document.getElementById('app').classList.remove('hidden');document.getElementById('who').innerText=n+' ('+r+')';applyAccess();show('dash');renderAll();}
-function logout(){location.reload();}
-function forgetPassword(){let e=prompt('Enter admin name to reset? Type admin');if(e!==null){localStorage.setItem('adminPass','admin123');alert('Password reset to admin123. Login then change it in Settings.');}}
-function changePassword(){let p=document.getElementById('newPass').value;if(p.length<4) return alert('Password too short');localStorage.setItem('adminPass',p);alert('Password changed!');}
-function applyAccess(){if(currentRole==='admin') return;let a=access[currentRole]||{view:[],edit:[]};document.querySelectorAll('#mainNav button').forEach(b=>{let map={Dashboard:'dash',Administration:'admin',Payment:'pay',Tracker:'tracker',Financial:'fin',Report:'report',Chat:'chat',Settings:'settings'};let k=Object.keys(map).find(k=>b.innerText.includes(k));if(k&&!a.view.includes(map[k])) b.style.display='none';});}
-function show(id){document.querySelectorAll('.page').forEach(p=>p.classList.add('hidden'));document.getElementById(id).classList.remove('hidden');if(id==='admin') showSub('memList');renderAll();}
-function showSub(id){document.querySelectorAll('.sub').forEach(s=>s.classList.add('hidden'));document.getElementById(id).classList.remove('hidden');}
-function addMember(){let n=document.getElementById('nName').value.trim(),ph=document.getElementById('nPhone').value.trim(),c=document.getElementById('nCat').value;if(!n) return alert('Enter name');members.push({name:n,phone:ph,category:c,months:{},paid:0});saveAll();renderAll();alert('Member added');}
-function cleanDuplicates(){let seen={},cleaned=[],removed=0;members.forEach(m=>{let phone=(m.phone||'').replace(/\D/g,'');if(phone.startsWith('233')) phone='0'+phone.slice(3);let key=phone||m.name.toLowerCase().trim();if(seen[key]){removed++;return;}seen[key]=true;cleaned.push(m);});members=cleaned;saveAll();let t=document.getElementById('dupResult');if(t) t.innerText=`Done! Removed ${removed} duplicates. Now ${cleaned.length} members.`;renderAll();alert(`Removed ${removed} duplicates. Now ${cleaned.length}`);}
-function clearMembers(){if(!confirm('Clear ALL members? You have backup?')) return;members=[];payments=[];saveAll();renderAll();alert('Cleared');}
-function uploadCSV(){let f=document.getElementById('csvFile').files[0];if(!f) return alert('Choose CSV file');let r=new FileReader();r.onload=e=>{e.target.result.split('\n').forEach(line=>{let p=line.split(',');if(p.length>=2&&p[0].trim()){let name=p[0].trim(),phone=(p[1]||'').trim(),cat=(p[2]||'Regular').trim();let norm=phone.replace(/\D/g,'');if(!members.some(m=>m.phone.replace(/\D/g,'')===norm&&norm)) members.push({name,phone,category:cat,months:{},paid:0});}});saveAll();renderAll();document.getElementById('upMsg').innerText='Upload done & merged — duplicates skipped. Total: '+members.length;};r.readAsText(f);}
-function getPaid(m){let total=0;Object.values(m.months||{}).forEach(v=>total+=v);return total;}
-function spreadPayment(member,amount){
-  // Extra balance first fills previous partial month, then moves forward in order
-  let remaining=amount;
-  for(let i=0;i<12&&remaining>0;i++){let mon=MONTHS[i];let cur=member.months[mon]||0;let need=MONTH_FEE-cur;if(need>0){let add=Math.min(need,remaining);member.months[mon]=cur+add;remaining-=add;}}
-  member.paid=getPaid(member);
-  return amount-remaining;
+let members=JSON.parse(localStorage.getItem('ahrimpn_members_v3')||'null');
+if(!members){
+  const oldKeys=['ahrimpn_members','ahrimpn_members_v2','members','ahrimpn_data','ahrimpn_members_v1'];
+  for(let k of oldKeys){try{let v=JSON.parse(localStorage.getItem(k)||'null'); if(Array.isArray(v)&&v.length){members=v;break;} if(v&&Array.isArray(v.members)&&v.members.length){members=v.members;break;}}catch(e){}}
+  if(!members) members=[];
+  localStorage.setItem('ahrimpn_members_v3',JSON.stringify(members));
 }
-function recordPayment(src){let name=(src==='tracker'?document.getElementById('tName').value:document.getElementById('pName').value).trim();let amt=parseFloat(src==='tracker'?document.getElementById('tAmt').value:document.getElementById('pAmt').value);if(!name||!amt) return alert('Select member and amount');let m=members.find(x=>x.name.toLowerCase()===name.toLowerCase());if(!m) return alert('Member not found — add member first');if(m.category==='Exempted') return alert('This member is exempted from payment');spreadPayment(m,amt);payments.push({name:m.name,amount:amt,months:Object.keys(m.months).filter(k=>m.months[k]>0).join(','),date:new Date().toLocaleDateString(),src});saveAll();renderAll();alert(`Payment saved! ${m.name} paid total ${m.paid} / ${YEAR_TOTAL}. Balance ${YEAR_TOTAL-m.paid}`);}
-function paySuggest(){let q=document.getElementById('pSearch').value.toLowerCase();let div=document.getElementById('pSug');div.innerHTML='';if(!q) return;members.filter(m=>m.name.toLowerCase().includes(q)).slice(0,5).forEach(m=>{let b=document.createElement('button');b.className='ghost';b.innerText=m.name+' — '+m.phone;b.onclick=()=>{document.getElementById('pName').value=m.name;selectedPay=m.name;div.innerHTML='';};div.appendChild(b);});}
-function addExco(){let n=document.getElementById('exName').value.trim();let post=document.getElementById('exPost').value;let custom=document.getElementById('exCustom').value.trim();if(custom) post=custom;if(!n) return alert('Enter member name');exco.push({name:n,post,status:'Active',exempt:false});saveAll();renderAll();alert('Assigned: '+n+' as '+post);}
-function addPost(){let p=prompt('Type new post name:');if(p){let s=document.getElementById('exPost');let o=document.createElement('option');o.text=p;s.appendChild(o);alert('New post created: '+p);}}
-function toggleExempt(i){exco[i].exempt=!exco[i].exempt;let m=members.find(x=>x.name.toLowerCase()===exco[i].name.toLowerCase());if(m) m.category=exco[i].exempt?'Exempted':'Executive';saveAll();renderAll();}
-function vacateExco(i){if(!confirm('Vacate '+exco[i].name+' from office?')) return;exco[i].status='Vacated';saveAll();renderAll();}
-function addFin(type){let d=type==='income'?document.getElementById('incDesc').value:document.getElementById('expDesc').value;let a=parseFloat(type==='income'?document.getElementById('incAmt').value:document.getElementById('expAmt').value);if(!d||!a) return alert('Enter description & amount');fins.push({type,desc:d,amount:a,date:new Date().toLocaleDateString()});saveAll();renderAll();}
-function savePL(){let t=document.getElementById('plTitle').value,b=document.getElementById('plBody').value;if(!t||!b) return alert('Fill title & details');pls.push({title:t,body:b,date:new Date().toLocaleDateString()});saveAll();renderAll();}
-function sendChat(){let to=document.getElementById('chatTo').value;let txt=document.getElementById('chatInput').value.trim();if(!txt) return;chats.push({from:currentUser||'Admin',to,msg:txt,time:new Date().toLocaleTimeString()});saveAll();document.getElementById('chatInput').value='';renderChat();}
-function renderChat(){let sel=document.getElementById('chatTo');let users=['All Members',...members.map(m=>m.name),...exco.map(e=>e.name)];sel.innerHTML=users.map(u=>`<option>${u}</option>`).join('');let to=sel.value||'All Members';let box=document.getElementById('chatBox');box.innerHTML=chats.filter(c=>c.to===to||c.to==='All Members'||c.from===currentUser).map(c=>`<div class="msg"><b>${c.from} → ${c.to}:</b> ${c.msg} <small>${c.time}</small></div>`).join('')||'<small>No messages yet</small>';box.scrollTop=box.scrollHeight;}
-function renderAll(){renderMembers();renderPayments();renderTracker();renderReport();renderFin();renderExco();renderChat();renderAccess();let total=members.length,collected=members.reduce((s,m)=>s+getPaid(m),0);document.getElementById('sTotal').innerText=total;document.getElementById('sCollected').innerText=collected.toLocaleString();document.getElementById('sExpected').innerText=(total*YEAR_TOTAL).toLocaleString();document.getElementById('sDef').innerText=members.filter(m=>getPaid(m)<YEAR_TOTAL&&m.category!=='Exempted').length;}
-function renderMembers(){let q=(document.getElementById('searchMember')?.value||'').toLowerCase();let cat=document.getElementById('filterCat')?.value||'';let st=document.getElementById('filterStatus')?.value||'';let rows=members.filter(m=>(!q||m.name.toLowerCase().includes(q)||(m.phone||'').includes(q))&&(!cat||m.category===cat)).filter(m=>{let p=getPaid(m);if(st==='paid') return p>=YEAR_TOTAL;if(st==='partial') return p>0&&p<YEAR_TOTAL;if(st==='none') return p===0;return true;});document.getElementById('memberRows').innerHTML=rows.map((m,i)=>`<tr><td>${m.name}</td><td>${m.phone}</td><td>${m.category}</td><td>${getPaid(m).toLocaleString()}</td><td>${(YEAR_TOTAL-getPaid(m)).toLocaleString()}</td><td><button class="ghost" onclick="document.getElementById('pName').value='${m.name}';show('pay')">Pay</button></td></tr>`).join('')||'<tr><td colspan=6>No members</td></tr>';}
-function renderPayments(){let q=(document.getElementById('payListSearch')?.value||'').toLowerCase();let cat=document.getElementById('payCatFilter')?.value||'';document.getElementById('payRows').innerHTML=payments.filter(p=>!q||p.name.toLowerCase().includes(q)).filter(p=>!cat||(members.find(m=>m.name===p.name)?.category===cat)).map(p=>`<tr><td>${p.name}</td><td>${p.amount}</td><td>${p.months}</td><td>${p.date}</td></tr>`).join('')||'<tr><td colspan=4>No payments</td></tr>';}
-function renderTracker(){let q=(document.getElementById('tSearch')?.value||'').toLowerCase();let mf=document.getElementById('tMonthFilter')?.value||'';document.getElementById('trackerRows').innerHTML=members.filter(m=>!q||m.name.toLowerCase().includes(q)).map(m=>{let cells=MONTHS.map(mon=>{let v=m.months[mon]||0;return `<td style="${mf&&mf!==mon?'opacity:.3':''}">${v?v:''}</td>`}).join('');return `<tr><td><b>${m.name}</b></td>${cells}<td>${getPaid(m)}</td><td>${YEAR_TOTAL-getPaid(m)}</td></tr>`}).join('');}
-function renderReport(){let t=document.getElementById('repType')?.value||'all';let rows=members.filter(m=>{let p=getPaid(m);if(t==='paid') return p>=YEAR_TOTAL;if(t==='partial') return p>0&&p<YEAR_TOTAL;if(t==='none') return p===0;if(t==='exco') return m.category==='Executive'||m.category==='District Head';return true;});document.getElementById('repRows').innerHTML=rows.map(m=>`<tr><td>${m.name}</td><td>${m.phone}</td><td>${m.category}</td><td>${getPaid(m)}</td><td>${YEAR_TOTAL-getPaid(m)}</td><td>${Object.keys(m.months).filter(k=>m.months[k]>0).join(',')}</td></tr>`).join('');}
-function renderFin(){let inc=fins.filter(f=>f.type==='income').reduce((s,f)=>s+f.amount,0);let exp=fins.filter(f=>f.type==='expenditure').reduce((s,f)=>s+f.amount,0);document.getElementById('finSummary').innerText=`Income: ${inc} | Expenditure: ${exp} | Balance: ${inc-exp}`;document.getElementById('finRows').innerHTML=fins.map(f=>`<tr><td>${f.type}</td><td>${f.desc}</td><td>${f.amount}</td><td>${f.date}</td></tr>`).join('');document.getElementById('plList').innerHTML=pls.map(p=>`<div class="card"><b>${p.title}</b> <small>${p.date}</small><pre>${p.body}</pre></div>`).join('');}
-function renderExco(){document.getElementById('excoList').innerHTML=exco.map((e,i)=>`<div class="card"><b>${e.name}</b> — ${e.post} — ${e.status} ${e.exempt?'(Exempted)':''} <div class="flex"><button class="ghost" onclick="toggleExempt(${i})">${e.exempt?'Remove Exemption':'Exempt from Payment'}</button><button class="red" onclick="vacateExco(${i})">Vacate from Office</button></div></div>`).join('')||'<small>No executives yet</small>';}
-function renderAccess(){let roles=['member','executive'];let pages=[['dash','Dashboard'],['pay','Payment'],['tracker','Tracker'],['fin','Financial'],['report','Report'],['chat','Chat']];document.getElementById('accessBoxes').innerHTML=roles.map(r=>`<div class="card"><b>${r.toUpperCase()} — Admin has full control</b>${pages.map(p=>`<label style="display:block"><input type="checkbox" data-role="${r}" data-page="${p[0]}" data-kind="view" ${access[r]?.view?.includes(p[0])?'checked':''} style="width:auto"> Can SEE ${p[1]} &nbsp; <input type="checkbox" data-role="${r}" data-page="${p[0]}" data-kind="edit" ${access[r]?.edit?.includes(p[0])?'checked':''} style="width:auto"> Can EDIT ${p[1]}</label>`).join('')}</div>`).join('');}
-function saveAccess(){document.querySelectorAll('#accessBoxes input').forEach(inp=>{let r=inp.dataset.role,k=inp.dataset.kind,p=inp.dataset.page;access[r]=access[r]||{view:[],edit:[]};if(inp.checked&&!access[r][k].includes(p)) access[r][k].push(p);if(!inp.checked) access[r][k]=access[r][k].filter(x=>x!==p);});saveAll();document.getElementById('accessMsg').innerText='Access saved!';}
-function downloadFiltered(){let q=(document.getElementById('searchMember').value||'').toLowerCase();let cat=document.getElementById('filterCat').value;let rows=members.filter(m=>(!q||m.name.toLowerCase().includes(q))&&(!cat||m.category===cat));downloadCSV(rows,'members-filtered');}
-function downloadReport(){let t=document.getElementById('repType').value;let rows=members.filter(m=>{let p=getPaid(m);if(t==='paid') return p>=YEAR_TOTAL;if(t==='partial') return p>0&&p<YEAR_TOTAL;if(t==='none') return p===0;return true;});downloadCSV(rows,'report-'+t);}
-function downloadCSV(rows,name){let csv='Name,Phone,Category,Paid,Balance\n'+rows.map(m=>`${m.name},${m.phone},${m.category},${getPaid(m)},${YEAR_TOTAL-getPaid(m)}`).join('\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=name+'.csv';a.click();}
-if(currentUser){document.getElementById('loginPage').classList.add('hidden');document.getElementById('app').classList.remove('hidden');document.getElementById('who').innerText=currentUser+' ('+currentRole+')';renderAll();}
-</script></body></html>
+let execs=JSON.parse(localStorage.getItem('ahrimpn_executives_v3')||'null');
+if(!execs){execs=[{name:'Super Admin',email:'admin@ahrimpn.com',pos:'Super Admin',pass:'admin123',perm:{viewM:1,editM:1,viewMoney:1,editMoney:1,viewReport:1,settings:1}}];localStorage.setItem('ahrimpn_executives_v3',JSON.stringify(execs));}
+let current=JSON.parse(localStorage.getItem('ahrimpn_current_v3')||'null');
+let payments=JSON.parse(localStorage.getItem('ahrimpn_payments_v3')||'[]');
+let resetCodes={};
+function save(){localStorage.setItem('ahrimpn_members_v3',JSON.stringify(members));localStorage.setItem('ahrimpn_executives_v3',JSON.stringify(execs));localStorage.setItem('ahrimpn_payments_v3',JSON.stringify(payments));}
+function toggleProfile(){document.getElementById('profileDrop').classList.toggle('open')}
+document.addEventListener('click',e=>{if(!e.target.closest('.top-right'))document.getElementById('profileDrop').classList.remove('open')});
+function show(id){document.querySelectorAll('main section').forEach(s=>s.classList.add('hidden'));let el=document.getElementById('view-'+id);if(el)el.classList.remove('hidden');document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));let nb=document.getElementById('n-'+id);if(nb)nb.classList.add('active');renderAll();}
+function applyPerms(){
+  if(!current){show('login');document.getElementById('view-login').classList.remove('hidden');return;}
+  document.getElementById('view-login').classList.add('hidden');
+  document.getElementById('profileBtn').textContent='👤 '+current.name+' ▼';
+  document.getElementById('pName').textContent=current.name;document.getElementById('pEmail').textContent=current.email;document.getElementById('pRole').textContent=current.pos;
+  let p=current.perm||{};
+  document.getElementById('n-members').style.display=p.viewM?'':'none';
+  document.getElementById('n-pay').style.display=p.editMoney||p.viewMoney?'':'none';
+  document.getElementById('n-fin').style.display=p.viewMoney?'':'none';
+  document.getElementById('n-report').style.display=p.viewReport?'':'none';
+  document.getElementById('n-settings').style.display=p.settings?'':'none';
+  document.getElementById('adminOnly').style.display=p.settings?'':'none';
+  document.getElementById('notAdmin').classList.toggle('hidden',!!p.settings);
+  show('dash');
+}
+function doLogin(){let e=document.getElementById('loginEmail').value.trim().toLowerCase();let pw=document.getElementById('loginPass').value;let f=execs.find(x=>x.email.toLowerCase()===e&&x.pass===pw);if(!f){alert('Wrong email or password. If you forget, use Forgot Password.');return;}current=f;localStorage.setItem('ahrimpn_current_v3',JSON.stringify(current));applyPerms();}
+function logout(){current=null;localStorage.removeItem('ahrimpn_current_v3');location.reload();}
+function registerExec(){
+  if(!current||!current.perm.settings){alert('Only Admin with Settings access can register');return;}
+  let n=document.getElementById('exName').value.trim(),e=document.getElementById('exEmail').value.trim().toLowerCase(),pos=document.getElementById('exPos').value.trim()||'Executive',pw=document.getElementById('exPass').value;
+  if(!n||!e||!pw){alert('Fill Name, Email, Password');return;}
+  if(execs.find(x=>x.email===e)){alert('This email already registered');return;}
+  execs.push({name:n,email:e,pos:pos,pass:pw,perm:{viewM:document.getElementById('pViewM').checked?1:0,editM:document.getElementById('pEditM').checked?1:0,viewMoney:document.getElementById('pViewMoney').checked?1:0,editMoney:document.getElementById('pEditMoney').checked?1:0,viewReport:document.getElementById('pViewReport').checked?1:0,settings:document.getElementById('pSettings').checked?1:0}});
+  save();alert('Registered '+n+' successfully. They can now login with '+e);renderExecList();
+}
+function renderExecList(){document.getElementById('execList').innerHTML=execs.map((x,i)=>`<div class="member"><div><b>${x.name}</b><br><span class="small">${x.email} • ${x.pos}</span><br><span class="small">Access: ${Object.entries(x.perm).filter(([k,v])=>v).map(([k])=>k).join(', ')||'None'}</span></div><button onclick="delExec(${i})" style="background:#fee2e2;border:0;border-radius:8px;padding:8px;cursor:pointer">Remove</button></div>`).join('')}
+function delExec(i){if(!confirm('Remove this executive?'))return;execs.splice(i,1);save();renderExecList();}
+function openForgot(){document.getElementById('forgotBox').classList.remove('hidden')}
+function sendReset(){
+  let e=document.getElementById('forgotEmail').value.trim().toLowerCase();let f=execs.find(x=>x.email.toLowerCase()===e);if(!f){alert('Email not found. Ask Admin to register you first.');return;}
+  let code=Math.floor(100000+Math.random()*900000).toString();resetCodes[e]=code;localStorage.setItem('ahrimpn_reset_'+e,code);
+  let cfg=JSON.parse(localStorage.getItem('ahrimpn_email_cfg')||'{}');
+  document.getElementById('resetInfo').textContent='Code generated. If EmailJS is set, email is sending. If not set, we open email app as backup. For testing, code is also shown here: '+code;
+  if(cfg.service&&cfg.template&&cfg.key){
+    fetch('https://api.emailjs.com/api/v1.0/email/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({service_id:cfg.service,template_id:cfg.template,user_id:cfg.key,template_params:{to_email:e,to_name:f.name,code:code,message:'Your AHRIMPN reset code is '+code}})});
+    alert('Reset code sent to '+e+' via EmailJS. Check inbox / spam.');
+  }else{
+    let subject=encodeURIComponent('AHRIMPN Password Reset Code');let body=encodeURIComponent('Hello '+f.name+',\nYour AHRIMPN reset code is: '+code+'\nEnter it in the App to set new password.');
+    window.location.href='mailto:'+e+'?subject='+subject+'&body='+body;
+    alert('EmailJS not set yet. Email app opened as backup. Code: '+code);
+  }
+}
+function doReset(){let e=document.getElementById('forgotEmail').value.trim().toLowerCase();let c=document.getElementById('resetCode').value.trim();let np=document.getElementById('newPass').value;let saved=localStorage.getItem('ahrimpn_reset_'+e);if(c!==saved){alert('Wrong code');return;}let f=execs.find(x=>x.email.toLowerCase()===e);f.pass=np;save();alert('Password changed. Login with new password.');}
+function saveEmailSettings(){let cfg={service:document.getElementById('ejService').value.trim(),template:document.getElementById('ejTemplate').value.trim(),key:document.getElementById('ejKey').value.trim(),gem:document.getElementById('gemKey').value.trim()};localStorage.setItem('ahrimpn_email_cfg',JSON.stringify(cfg));alert('Saved! Forgot Password will now send real email.');}
+function addMember(){let n=document.getElementById('mName').value.trim();if(!n){alert('Enter name');return;}members.push({id:document.getElementById('mId').value||('AHR-'+(members.length+1)),name:n,phone:document.getElementById('mPhone').value,email:document.getElementById('mEmail').value,paid:false});save();renderAll();alert('Member added');}
+function renderMembers(){let q=(document.getElementById('search').value||'').toLowerCase();let list=members.filter(m=>(m.name+' '+m.phone+' '+m.id).toLowerCase().includes(q));document.getElementById('memberList').innerHTML=list.map((m,idx)=>`<div class="member"><div><b>${m.name}</b><br><span class="small">${m.id} • ${m.phone||''}</span></div><div><span class="pill ${m.paid?'':'unpaid'}">${m.paid?'PAID':'NOT PAID'}</span></div></div>`).join('')||'<p class="small">No members yet. If your old list should be here, check that you did not clear site data. Old list auto-restored from old key if it existed.</p>';}
+function renderAll(){document.getElementById('totalMembers').textContent=members.length;let paid=members.filter(m=>m.paid).length;document.getElementById('paidMembers').textContent=paid;document.getElementById('totalMoney').textContent='₦'+(payments.reduce((a,b)=>a+b.amount,0)).toLocaleString();document.getElementById('dashInfo').textContent='Restored members: '+members.length+'. If old list was 3,300 and now less, re-import your Excel backup or old browser still has it.';document.getElementById('paySelect').innerHTML=members.map(m=>`<option value="${m.id}">${m.name} - ${m.id}</option>`).join('');document.getElementById('finBox').innerHTML=`<p>Total Collected: ₦${payments.reduce((a,b)=>a+b.amount,0).toLocaleString()}</p><p>Total Payments: ${payments.length}</p>`;document.getElementById('reportBox').innerHTML=`<p>Total: ${members.length} | Paid: ${paid} | Unpaid: ${members.length-paid}</p>`;document.getElementById('payLog').innerHTML=payments.slice(-10).reverse().map(p=>`<div class="member"><span>${p.name} - ${p.month}</span><b>₦${p.amount}</b></div>`).join('');renderMembers();renderExecList();}
+function markPaid(){let id=document.getElementById('paySelect').value;let m=members.find(x=>x.id===id);if(!m)return;m.paid=true;payments.push({name:m.name,month:document.getElementById('payMonth').value,amount:2000});save();renderAll();alert(m.name+' marked paid');}
+function removeDuplicates(){let seen={};let before=members.length;members=members.filter(m=>{let k=(m.name+'|'+m.phone+'|'+m.id).toLowerCase();if(seen[k])return false;seen[k]=1;return true;});save();renderAll();alert('Removed '+(before-members.length)+' duplicates. Now: '+members.length);}
+function clearAll(){if(!confirm('Clear ALL members?'))return;members=[];save();renderAll();}
+function downloadReport(){window.print();}
+async function sendChat(){let inp=document.getElementById('chatInput');let q=inp.value.trim();if(!q)return;let box=document.getElementById('chatBox');box.innerHTML+=`<div class="msg me">${q}</div>`;inp.value='';let ans='';let cfg=JSON.parse(localStorage.getItem('ahrimpn_email_cfg')||'{}');if(cfg.gem){try{let r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key='+cfg.gem,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:'You are AHRIMPN Dues assistant. Members:'+members.length+', Paid:'+members.filter(m=>m.paid).length+'. Question: '+q}]}]})});let d=await r.json();ans=d.candidates?.[0]?.content?.parts?.[0]?.text||'';}catch(e){}}
+if(!ans){let lq=q.toLowerCase();if(lq.includes('how many')||lq.includes('total'))ans='You have '+members.length+' members, '+members.filter(m=>m.paid).length+' paid, '+(members.length-members.filter(m=>m.paid).length)+' not paid.';else if(lq.includes('money')||lq.includes('collect'))ans='Total collected is ₦'+payments.reduce((a,b)=>a+b.amount,0).toLocaleString()+'.';else if(lq.includes('not paid')||lq.includes('unpaid'))ans='Unpaid members: '+members.filter(m=>!m.paid).map(m=>m.name).slice(0,10).join(', ');else ans='I can help with dues, members, payments and reports. Ask: How many members? Who has not paid? How much collected?';}
+box.innerHTML+=`<div class="msg ai">${ans}</div>`;box.scrollTop=box.scrollHeight;}
+if(current) applyPerms(); else {document.querySelectorAll('main section').forEach(s=>s.classList.add('hidden'));document.getElementById('view-login').classList.remove('hidden');}
+renderAll();
+</script>
+</body>
+</html>
