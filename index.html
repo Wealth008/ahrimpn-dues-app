@@ -136,7 +136,7 @@ try {
 
 let isApplyingCloud = false;
 let cloudTimer = null;
-const SYNC_KEYS = ['ahrimpn_members_v31','ahrimpn_members_v24','ahrimpn_executives_v3','ahrimpn_exco_v24','ahrimpn_settings_v24','ahrimpn_general_v25','ahrimpn_dm_v25','ahrimpn_notifs_v25','ahrimpn_assoc_v2','ahrimpn_current_v3','ahrimpn_logs_v2'];
+const SYNC_KEYS = ['ahrimpn_members_v31','ahrimpn_members_v24','ahrimpn_executives_v3','ahrimpn_exco_v24','ahrimpn_settings_v24','ahrimpn_general_v25','ahrimpn_dm_v25','ahrimpn_assoc_v2'];
 
 function pushToCloud(){
   if(!db || isApplyingCloud) return;
@@ -146,7 +146,7 @@ function pushToCloud(){
     SYNC_KEYS.forEach(k=>{ let v = localStorage.getItem(k); if(v) data[k]=v; });
     data['_lastSync'] = new Date().toISOString();
     data['_from'] = (JSON.parse(localStorage.getItem('ahrimpn_current_v3')||'null')||{}).name || 'Device';
-    db.ref('ahrimpn/main').set(data).then(()=>{pushNotif('Cloud Sync','Data saved to cloud','green');}).catch(e=>console.log(e));
+    db.ref('ahrimpn/main').set(data).then(()=>{localStorage.setItem('ahrimpn_lastSync',data._lastSync);}).catch(e=>console.log(e));
   }, 800);
 }
 
@@ -164,11 +164,10 @@ function applyCloudSilent(data){
     execs = JSON.parse(localStorage.getItem('ahrimpn_executives_v3')||'[]');
     excoList = JSON.parse(localStorage.getItem('ahrimpn_exco_v24')||'[]');
   }catch(e){}
-  isApplyingCloud = false;
-  pushNotif('Cloud Sync','Data updated from cloud','green');
   try{ renderAll(); }catch(e){}
   try{ renderMsgs(); }catch(e){}
   try{ renderNotifs(); }catch(e){}
+  setTimeout(()=>{ isApplyingCloud = false; }, 1500);
 }// Listen for changes from other device
 if(db){
   db.ref('ahrimpn/main').on('value', (snap)=>{
@@ -187,8 +186,10 @@ window.addEventListener('focus',function(){if(typeof db!=='undefined'&&db){db.re
 const origSetItem = localStorage.setItem.bind(localStorage);
 localStorage.setItem = function(k, v){
   origSetItem(k, v);
+  if(isApplyingCloud) return;
   if(SYNC_KEYS.includes(k)){ pushToCloud(); }
 };
+function pullFromCloud(data){ applyCloudSilent(data); }
 
 // Add Sync buttons to Admin page automatically
 setTimeout(()=>{
@@ -196,7 +197,7 @@ setTimeout(()=>{
   if(adminSec && !document.getElementById('syncBtns')){
     let div = document.createElement('div');
     div.id = 'syncBtns';
-    div.innerHTML = '<div class="card" style="background:#eff6ff;border:2px solid #2563eb"><h3 style="margin:0">☁️ Cloud Sync — Firebase</h3><p class="small" id="syncStatus">Connected to: lsphcb-ahrimpn-dues</p><button class="btn btn-green" onclick="pushToCloud()">⬆️ Push to Cloud (This Device -> Cloud)</button><button class="btn" onclick="db.ref('ahrimpn/main').once('value').then(s=>{pullFromCloud(s.val())})">⬇️ Pull from Cloud (Cloud -> This Device)</button><button class="btn" onclick="db.ref(\'ahrimpn/main\').once(\'value\').then(s=>{pullFromCloud(s.val()); alert(\'Pulled from Cloud!\')})">⬇️ Pull from Cloud (Cloud -> This Device)</button></div>';
+    div.innerHTML = '<div class="card" style="background:#eff6ff;border:2px solid #2563eb"><h3 style="margin:0">☁️ Cloud Sync — Firebase</h3><p class="small" id="syncStatus">Connected to: lsphcb-ahrimpn-dues</p><button class="btn btn-green" onclick="pushToCloud()">⬆️ Push to Cloud (This Device -> Cloud)</button><button class="btn" onclick="db.ref('ahrimpn/main').once('value').then(s=>{pullFromCloud(s.val())})">⬇️ Pull from Cloud (Cloud -> This Device)</button></div>';
     adminSec.prepend(div);
   }
 }, 1000);
