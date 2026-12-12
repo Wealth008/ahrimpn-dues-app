@@ -142,17 +142,14 @@ function pushToCloud(){
 }
 
 function pullFromCloud(data){
-  if(!data) return;
+  if(!data) { alert('Cloud is empty! Push from Phone A first'); return; }
   isApplyingCloud = true;
   SYNC_KEYS.forEach(k=>{ if(data[k]) localStorage.setItem(k, data[k]); });
+  localStorage.setItem('ahrimpn_lastSync', data._lastSync||'');
   isApplyingCloud = false;
-  console.log("Pulled from cloud", data._lastSync);
-  // Reload to show new data - only if user is logged in and not typing
-  if(document.getElementById('view-dash') && !document.getElementById('view-dash').classList.contains('hidden')){
-    location.reload();
-  }
+  alert('Pulled ' + (JSON.parse(data['ahrimpn_members_v31']||'[]').length) + ' members! Refreshing...');
+  setTimeout(()=>{ location.reload(); }, 500);
 }
-
 // Listen for changes from other device
 if(db){
   db.ref('ahrimpn/main').on('value', (snap)=>{
