@@ -62,7 +62,7 @@ function toggleSidebar(){if(!current)return;menuFolded=!menuFolded;let sb=docume
 function toggleProfile(){document.getElementById('profileDrop').classList.toggle('open')}
 document.addEventListener('click',e=>{if(!e.target.closest('.profile-wrap')){document.getElementById('profileDrop').classList.remove('open');document.getElementById('notifDrop').classList.remove('open');}});
 function go(id){if(typeof db!=='undefined'&&db&&typeof isApplyingCloud!=='undefined'&&!isApplyingCloud){db.ref('ahrimpn/main').once('value').then(s=>{let d=s.val();if(d&&d._lastSync&&(localStorage.getItem('ahrimpn_lastSync')||'')!==d._lastSync){let keep=JSON.parse(localStorage.getItem('ahrimpn_members_v31')||'[]');if(JSON.stringify(d)!==JSON.stringify(keep)){localStorage.setItem('ahrimpn_lastSync',d._lastSync);applyCloudSilent(d);}}}).catch(e=>{});}document.querySelectorAll('.content section').forEach(s=>s.classList.add('hidden'));let el=document.getElementById('view-'+id);if(el)el.classList.remove('hidden');document.querySelectorAll('.sidebar button').forEach(b=>b.classList.remove('active'));let nb=document.getElementById('n-'+id);if(nb)nb.classList.add('active');try{renderAll();}catch(e){console.log(e);}window.scrollTo(0,0);}
-function applyCloudSilent(data){if(!data)return;isApplyingCloud=true;let keys=['ahrimpn_members_v31','ahrimpn_members_v24','ahrimpn_executives_v3','ahrimpn_exco_v24','ahrimpn_settings_v24','ahrimpn_general_v25','ahrimpn_dm_v25','ahrimpn_notifs_v25','ahrimpn_assoc_v2'];keys.forEach(k=>{if(data[k])localStorage.setItem(k,data[k]);});try{members=JSON.parse(localStorage.getItem('ahrimpn_members_v31')||'[]');members.forEach(ensureYear);}catch(e){}isApplyingCloud=false;pushNotif('Cloud Sync','Data updated from cloud','green');renderAll();}
+
 function applyPerms(){let logged=!!current;document.getElementById('sidebar').classList.toggle('hidden',!logged);document.getElementById('mainWrap').classList.toggle('full',!logged);document.getElementById('profileWrap').classList.toggle('hidden',!logged);document.getElementById('menuBtn').classList.toggle('hidden',!logged);if(!current){document.querySelectorAll('.content section').forEach(s=>s.classList.add('hidden'));document.getElementById('view-login').classList.remove('hidden');return;}document.getElementById('view-login').classList.add('hidden');let isAdmin=(current.email||'').toLowerCase()==='admin@ahrimpn.com';let pm=current.perm||{};if(isAdmin)pm={viewM:1,editM:1,viewMoney:1,editMoney:1,viewReport:1,settings:1};else{['viewM','editM','viewMoney','editMoney','viewReport','settings'].forEach(k=>{if(pm[k]===undefined)pm[k]=1;});}let hideBtn=(id,show)=>{let b=document.getElementById(id);if(b)b.style.display=show?'':'none';};hideBtn('n-members',pm.viewM);hideBtn('n-tracker',pm.viewM);hideBtn('n-payments',pm.viewMoney);hideBtn('n-fin',pm.viewMoney);hideBtn('n-progress',pm.viewMoney);hideBtn('n-defaulters',pm.viewMoney);hideBtn('n-reports',pm.viewReport);hideBtn('n-admin',isAdmin||pm.settings);hideBtn('n-settings',isAdmin||pm.settings);document.getElementById('profileName').textContent=current.name;document.getElementById('pName').textContent=current.name;document.getElementById('pEmail').textContent=current.email;document.getElementById('pRole').textContent=current.pos;document.getElementById('pRoleSmall').textContent=current.pos;let L=(current.name||'A').trim().charAt(0).toUpperCase();document.getElementById('av1').textContent=L;document.getElementById('av2').textContent=L;go('dash');}
 function regExec(){let n=document.getElementById('exName').value.trim(),e=document.getElementById('exEmail').value.trim().toLowerCase(),pos=document.getElementById('exPos').value.trim()||'Executive',pw=document.getElementById('exPass').value;if(!n||!e||!pw){alert('Fill Name, Email, Password');return;}if(execs.find(x=>x.email===e)){alert('Email already registered');return;}execs.push({name:n,email:e,pos:pos,pass:pw,perm:{viewM:1,editM:1,viewMoney:1,editMoney:1,viewReport:1,settings:1}});save();renderAll();alert('Registered '+n);}
 function saveAdmin(){assoc.name=document.getElementById('adminAssoc').value.trim()||assoc.name;let ny=Number(document.getElementById('adminY').value)||currentYear;settings.dues=Number(document.getElementById('adminDues').value)||2000;settings.total=Number(document.getElementById('adminTotal').value)||24000;save();if(ny!==currentYear)changeYear(ny);else renderAll();alert('Admin saved');}
@@ -97,8 +97,8 @@ function isMe(n){return String(n||'').trim().toLowerCase()===String(current?.nam
 function renderMsgPeople(){let q=(document.getElementById('msgSearch').value||'').toLowerCase();let meEmail=String(current?.email||'').toLowerCase(),meName=String(current?.name||'').toLowerCase();let people=[...execs.filter(e=>e.email.toLowerCase()!==meEmail&&e.name.toLowerCase()!==meName).map(e=>({name:e.name,id:'EXEC-'+e.email,sub:e.pos})),...members.filter(m=>m.name.toLowerCase()!==meName&&(m.bioStatus||m.status)!=='Inactive').map(m=>({name:m.name,id:'MEM-'+m.id,sub:m.district}))];let list=people.filter(p=>(p.name+' '+p.sub).toLowerCase().includes(q));document.getElementById('dmCheck').textContent='Logged in as: '+(current?current.name+' ('+current.email+')':'Guest')+' — Hidden. Showing '+list.length+' others.';document.getElementById('msgPeople').innerHTML=list.slice(0,100).map(p=>'<div class="msg-person '+(dmWith===p.id?'active':'')+'" onclick="selectDm(\''+p.id+'\',\''+p.name.replace(/'/g,'')+'\')"><b>'+p.name+'</b><br><span class="small">'+p.sub+'</span></div>').join('')||'No other person';}
 function selectDm(id,name){if(isMe(name)){alert('That is your own account');return;}dmWith=id;document.getElementById('dmWith').textContent=name+' ('+id+')';renderMsgPeople();renderMsgs();}
 function renderMsgs(){document.getElementById('genBox').innerHTML=generalMsgs.map(m=>'<div class="chat-msg '+(m.from===current?.name?'chat-me':'chat-ai')+'"><b>'+m.from+'</b><br>'+m.text+'</div>').join('')||'No general yet';document.getElementById('genBox').scrollTop=9999;if(!dmWith){document.getElementById('dmBox').innerHTML='Pick a person';return;}let conv=dmMsgs.filter(m=>m.thread===dmWith);document.getElementById('dmBox').innerHTML=conv.map(m=>'<div class="chat-msg '+(m.from===current?.name?'chat-me':'chat-ai')+'"><b>'+(m.from===current?.name?'You':m.from)+'</b><br>'+m.text+'</div>').join('')||'No DM yet';document.getElementById('dmBox').scrollTop=9999;}
-function sendGen(){let v=document.getElementById('genInput').value.trim();if(!v)return;generalMsgs.push({from:current?current.name:'Guest',text:v});localStorage.setItem('ahrimpn_general_v25',JSON.stringify(generalMsgs));document.getElementById('genInput').value='';renderMsgs();}
-function sendDm(){if(!dmWith){alert('Pick a person');return;}let v=document.getElementById('dmInput').value.trim();if(!v)return;dmMsgs.push({thread:dmWith,from:current?current.name:'Guest',text:v});localStorage.setItem('ahrimpn_dm_v25',JSON.stringify(dmMsgs));document.getElementById('dmInput').value='';renderMsgs();}
+function sendGen(){let v=document.getElementById('genInput').value.trim();if(!v)return;generalMsgs.push({from:current?current.name:'Guest',text:v,time:new Date().toISOString()});localStorage.setItem('ahrimpn_general_v25',JSON.stringify(generalMsgs));document.getElementById('genInput').value='';renderMsgs();if(typeof pushToCloud==='function')pushToCloud();}
+function sendDm(){if(!dmWith){alert('Pick a person');return;}let v=document.getElementById('dmInput').value.trim();if(!v)return;dmMsgs.push({thread:dmWith,from:current?current.name:'Guest',text:v,time:new Date().toISOString()});localStorage.setItem('ahrimpn_dm_v25',JSON.stringify(dmMsgs));document.getElementById('dmInput').value='';renderMsgs();if(typeof pushToCloud==='function')pushToCloud();}
 function askChip(q){document.getElementById('chatInput').value=q;sendChat();}
 function buildAns(q){let l=q.toLowerCase();let def=members.map(m=>({m,c:calc(m)})).filter(x=>x.c.balance>0).sort((a,b)=>b.c.balance-a.c.balance);let coll=members.filter(m=>(m.bioStatus||m.status)==='Active').reduce((a,m)=>a+calc(m).total,0);if(l.includes('exempt'))return 'Exempt: '+members.filter(m=>m.exempt).map(m=>m.name).join(', ');if(l.includes('rollover'))return 'Rollover: Pay more than ₦2,000, extra covers next month. Jan ₦4,000 = Jan + Feb.';if(l.includes('top'))return 'Top defaulters:\n'+def.slice(0,5).map((x,i)=>(i+1)+'. '+x.m.name+' — ₦'+x.c.balance.toLocaleString()).join('\n');if(l.includes('collection')||l.includes('rate')){let exp=members.filter(m=>(m.bioStatus||m.status)==='Active'&&!m.exempt).reduce((a,m)=>a+settings.total+(Number(m.arrears)||0),0);return 'Year '+currentYear+' Rate: '+((coll/exp)*100).toFixed(1)+'% Collected ₦'+coll.toLocaleString()+' / ₦'+exp.toLocaleString();}let f=null;for(let m of members){if(l.includes(m.name.toLowerCase())){f=m;break;}}if(f){let c=calc(f);return f.name+' | '+f.district+' | '+c.status+' | Paid ₦'+c.total.toLocaleString()+' | Balance ₦'+c.balance.toLocaleString();}return 'Year '+currentYear+' Total: '+members.length+' members, Collected ₦'+coll.toLocaleString()+'. Ask District summary / Who owes most?';}
 async function sendChat(){let inp=document.getElementById('chatInput');if(!inp)return;let q=inp.value.trim();if(!q)return;let box=document.getElementById('chatBox');let me=document.createElement('div');me.className='chat-msg chat-me';me.textContent=q;box.appendChild(me);inp.value='';let ans='';try{let cfg=JSON.parse(localStorage.getItem('ahrimpn_email_cfg')||'{}');if(cfg.gem){let r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key='+cfg.gem,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:'AHRIMPN AI Year '+currentYear+' Question: '+q}]}]})});let d=await r.json();ans=d.candidates?.[0]?.content?.parts?.[0]?.text||'';}}catch(e){ans='';}if(!ans){try{ans=buildAns(q);}catch(e){ans='Year '+currentYear+' Total: '+members.length+' members. Ask: collection rate, top defaulters, who is exempt.';}}let div=document.createElement('div');div.className='chat-msg chat-ai';div.textContent=ans;box.appendChild(div);box.scrollTop=9999;}
@@ -136,7 +136,7 @@ try {
 
 let isApplyingCloud = false;
 let cloudTimer = null;
-const SYNC_KEYS = ['ahrimpn_members_v31','ahrimpn_members_v24','ahrimpn_executives_v3','ahrimpn_exco_v24','ahrimpn_settings_v24','ahrimpn_general_v25','ahrimpn_dm_v25','ahrimpn_notifs_v25,'ahrimpn_assoc_v2'];
+const SYNC_KEYS = ['ahrimpn_members_v31','ahrimpn_members_v24','ahrimpn_executives_v3','ahrimpn_exco_v24','ahrimpn_settings_v24','ahrimpn_general_v25','ahrimpn_dm_v25','ahrimpn_notifs_v25','ahrimpn_assoc_v2','ahrimpn_current_v3','ahrimpn_logs_v2'];
 
 function pushToCloud(){
   if(!db || isApplyingCloud) return;
@@ -155,11 +155,21 @@ function applyCloudSilent(data){
   isApplyingCloud = true;
   SYNC_KEYS.forEach(k=>{ if(data[k]) localStorage.setItem(k, data[k]); });
   localStorage.setItem('ahrimpn_lastSync', data._lastSync||'');
+  try{
+    members = JSON.parse(localStorage.getItem('ahrimpn_members_v31')||'[]');
+    members.forEach(ensureYear);
+    generalMsgs = JSON.parse(localStorage.getItem('ahrimpn_general_v25')||'[]');
+    dmMsgs = JSON.parse(localStorage.getItem('ahrimpn_dm_v25')||'[]');
+    notifs = JSON.parse(localStorage.getItem('ahrimpn_notifs_v25')||'[]');
+    execs = JSON.parse(localStorage.getItem('ahrimpn_executives_v3')||'[]');
+    excoList = JSON.parse(localStorage.getItem('ahrimpn_exco_v24')||'[]');
+  }catch(e){}
   isApplyingCloud = false;
   pushNotif('Cloud Sync','Data updated from cloud','green');
-  setTimeout(()=>{ location.reload(); }, 500);
-}
-// Listen for changes from other device
+  try{ renderAll(); }catch(e){}
+  try{ renderMsgs(); }catch(e){}
+  try{ renderNotifs(); }catch(e){}
+}// Listen for changes from other device
 if(db){
   db.ref('ahrimpn/main').on('value', (snap)=>{
     let data = snap.val();
@@ -168,8 +178,7 @@ if(db){
     if(data._lastSync && data._lastSync === localTime) return;
     localStorage.setItem('ahrimpn_lastSync', data._lastSync||'');
     applyCloudSilent(data);
-  }
-  });
+    });
 }
 setInterval(function(){if(typeof db!=='undefined'&&db){db.ref('ahrimpn/main').once('value').then(s=>{let d=s.val();if(d&&d._lastSync&&(localStorage.getItem('ahrimpn_lastSync')||'')!==d._lastSync){localStorage.setItem('ahrimpn_lastSync',d._lastSync);applyCloudSilent(d);}}).catch(e=>{});}},5000);
 window.addEventListener('online',function(){pushNotif('Connection','Connected to internet','green');});
