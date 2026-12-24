@@ -197,7 +197,7 @@ setTimeout(()=>{
   if(adminSec && !document.getElementById('syncBtns')){
     let div = document.createElement('div');
     div.id = 'syncBtns';
-    div.innerHTML = '<div class="card" style="background:#eff6ff;border:2px solid #2563eb"><h3 style="margin:0">☁️ Cloud Sync — Firebase</h3><p class="small" id="syncStatus">Connected to: lsphcb-ahrimpn-dues</p><button class="btn btn-green" onclick="pushToCloud()">⬆️ Push to Cloud (This Device -> Cloud)</button><button class="btn" onclick="db.ref('ahrimpn/main').once('value').then(s=>{pullFromCloud(s.val())})">⬇️ Pull from Cloud (Cloud -> This Device)</button></div>';
+    div.innerHTML = '<div class="card" style="background:#eff6ff;border:2px solid #2563eb"><h3 style="margin:0">☁️ Cloud Sync — Firebase</h3><p class="small" id="syncStatus">Connected to: lsphcb-ahrimpn-dues</p><button class="btn btn-green" onclick="pushToCloud()">⬆️ Push to Cloud (This Device -> Cloud)</button><button class="btn" onclick="db.ref(\'ahrimpn/main\').once(\'value\').then(s=>{pullFromCloud(s.val())})">⬇️ Pull from Cloud (Cloud -> This Device)</button></div>';
     adminSec.prepend(div);
   }
 }, 1000);
