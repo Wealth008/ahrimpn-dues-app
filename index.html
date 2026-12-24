@@ -463,5 +463,32 @@ function build(){
 build();setInterval(build,1000);
 })();
 </script>
+<script>
+(function(){
+function getD(){return JSON.parse(localStorage.getItem('ahrimpn_login_design_v2')||'{}');}
+function saveD(d){localStorage.setItem('ahrimpn_login_design_v2',JSON.stringify(d));var a=JSON.parse(localStorage.getItem('ahrimpn_assoc_v2')||'{}');a.loginDesign=d;localStorage.setItem('ahrimpn_assoc_v2',JSON.stringify(a));if(typeof pushToCloud==='function')pushToCloud();}
+function applySize(){
+ var d=getD(),front=d.frontLogoSize||110,menu=d.menuLogoSize||130;
+ document.querySelectorAll('#stableLeft img').forEach(function(im){im.style.width=front+'px';im.style.height=front+'px';});
+ document.querySelectorAll('#sidebar .appLogo').forEach(function(im){im.style.width=menu+'px';im.style.height=menu+'px';});
+}
+function addControl(){
+ var box=document.getElementById('detailedLoginBox');if(!box||document.getElementById('frontLogoSize'))return;
+ var d=getD(),div=document.createElement('div');
+ div.innerHTML='<hr><h4 style="margin:10px 0">Logo Sizes</h4>'
+ +'<label>Front Page Logo Size: <b id="frontLogoVal"></b>px</label><input type="range" id="frontLogoSize" min="50" max="220" step="5">'
+ +'<label>Menu Logo Size: <b id="menuLogoVal"></b>px</label><input type="range" id="menuLogoSize" min="60" max="220" step="5">'
+ +'<button class="btn" id="saveLogoSize" style="background:#f5b301;color:#111;border-radius:999px;font-weight:800">Save Logo Sizes</button>';
+ box.appendChild(div);
+ var f=document.getElementById('frontLogoSize'),m=document.getElementById('menuLogoSize');
+ f.value=d.frontLogoSize||110;m.value=d.menuLogoSize||130;
+ function show(){document.getElementById('frontLogoVal').textContent=f.value;document.getElementById('menuLogoVal').textContent=m.value;}
+ f.oninput=m.oninput=function(){show();var x=getD();x.frontLogoSize=Number(f.value);x.menuLogoSize=Number(m.value);localStorage.setItem('ahrimpn_login_design_v2',JSON.stringify(x));applySize();};
+ show();
+ document.getElementById('saveLogoSize').onclick=function(){var x=getD();x.frontLogoSize=Number(f.value);x.menuLogoSize=Number(m.value);saveD(x);applySize();alert('Logo sizes saved. Click Push to Cloud.');};
+}
+applySize();addControl();setInterval(function(){applySize();addControl();},800);
+})();
+</script>
 </body>
 </html>
