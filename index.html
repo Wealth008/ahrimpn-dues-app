@@ -193,7 +193,7 @@ function pullFromCloud(data){ applyCloudSilent(data); }
 
 // Add Sync buttons to Admin page automatically
 setTimeout(()=>{
-  let adminSec = document.getElementById('view-admin');
+    let adminSec = document.getElementById('view-admin') || document.getElementById('view-administration') || document.getElementById('view-Administration') || document.querySelector('[id*="admin"]');
   if(adminSec && !document.getElementById('syncBtns')){
     let div = document.createElement('div');
     div.id = 'syncBtns';
