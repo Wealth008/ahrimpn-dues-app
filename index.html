@@ -344,5 +344,73 @@ setInterval(function(){
   #loginHero img{width:82vw!important;height:42vh!important}
 }
 </style>
+<style>
+#view-login{background:#fff!important;color:#132f4c!important;padding:0!important}
+#loginLeft{padding:36px 5vw!important}
+#loginHero{width:52%!important;height:100vh!important;position:relative!important;overflow:hidden!important;background:#132f4c!important;border-radius:46% 0 0 46%/58% 0 0 42%!important;border-left:12px solid #f5b301!important}
+#loginHero img{width:100%!important;height:100%!important;max-width:none!important;object-fit:cover!important;border:0!important;border-radius:0!important;clip-path:none!important}
+#loginGlass{position:absolute;left:34px;bottom:110px;background:rgba(255,255,255,.88);backdrop-filter:blur(8px);border-radius:16px;padding:16px 20px;max-width:340px;color:#132f4c;text-align:left;box-shadow:0 14px 34px rgba(0,0,0,.22)}
+#loginBottom{position:absolute;right:0;bottom:0;background:#132f4c;color:#fff;padding:18px 28px;border-radius:22px 0 0 0;text-align:left}
+body.sample2 #loginHero{border-radius:999px 999px 0 0!important;border-left-color:#a855f7!important}
+body.sample3 #loginHero{border-radius:0!important;clip-path:polygon(14% 0,100% 0,100% 100%,0 100%)!important;border-left:0!important}
+@media(max-width:760px){#loginHero{width:100%!important;height:44vh!important;border-radius:0 0 46% 46%/0 0 18% 18%!important;border-left:0!important;border-bottom:10px solid #f5b301!important}#loginGlass{display:none}}
+</style>
+<script>
+(function(){
+function getD(){try{return JSON.parse(localStorage.getItem('ahrimpn_login_design_v2')||'{}')}catch(e){return{}}}
+function getA(){try{return JSON.parse(localStorage.getItem('ahrimpn_assoc_v2')||'{}')}catch(e){return{}}}
+function saveD(d){localStorage.setItem('ahrimpn_login_design_v2',JSON.stringify(d));var a=getA();a.loginDesign=d;a.loginTemplate=d.template||'sample1';if(d.frontImg)a.loginImg=d.frontImg;localStorage.setItem('ahrimpn_assoc_v2',JSON.stringify(a));if(typeof pushToCloud==='function')pushToCloud();}
+function apply(){
+ var d=getD(),a=getA();if(!d.frontImg&&a.loginImg)d.frontImg=a.loginImg;if(a.loginDesign&&!d.template)d=Object.assign({},a.loginDesign,d);
+ var sec=document.getElementById('view-login');if(!sec)return;
+ document.body.className=document.body.className.replace(/sample[123]/g,'').trim()+' '+(d.template||'sample1');
+ sec.style.background=d.bg||'#fff';sec.style.color=d.main||'#132f4c';
+ var hero=document.getElementById('loginHero');if(!hero)return;
+ hero.style.borderLeftColor=d.accent||'#f5b301';
+ var sig=JSON.stringify([d.frontImg?d.frontImg.length:0,d.zoom,d.posX,d.posY,d.glassShow,d.glassTitle,d.glassText,d.bottomShow,d.bottomText,d.template]);
+ if(hero.dataset.sig!==sig){hero.dataset.sig=sig;
+  hero.innerHTML=(d.frontImg?'<img src="'+d.frontImg+'">':'<div style="color:#fff;padding:80px 30px;text-align:center">Upload front image in Settings</div>')
+  +(d.glassShow==='no'?'':'<div id="loginGlass"><b>'+(d.glassTitle||'Committed to Stronger Primary Healthcare')+'</b><div style="font-size:13px;opacity:.85;margin-top:5px">'+(d.glassText||'Serving communities with professionalism and care.')+'</div></div>')
+  +(d.bottomShow==='no'?'':'<div id="loginBottom"><b>'+(d.bottomText||'LSPHCB AHRIMPN')+'</b><div style="font-size:12px;opacity:.85">Lagos State Chapter</div></div>');
+ }
+ var im=hero.querySelector('img');if(im){im.style.transform='scale('+(d.zoom||1)+')';im.style.objectPosition=(d.posX||50)+'% '+(d.posY||50)+'%';}
+ var t=document.getElementById('loginFullTitle');
+ if(t)t.innerHTML='<div style="display:flex;align-items:center;gap:12px">'+(a.logo&&d.logoShow!=='no'?'<img src="'+a.logo+'" style="width:'+(d.logoSize||58)+'px;height:'+(d.logoSize||58)+'px;object-fit:contain">':'')+'<div><b>'+(a.name||'LSPHCB AHRIMPN')+'</b><div style="font-size:12px;opacity:.75">Lagos State Chapter</div></div></div><div style="display:inline-block;background:#e8eef7;color:'+(d.main||'#132f4c')+';padding:7px 14px;border-radius:999px;font-weight:800;font-size:12px;letter-spacing:1px;margin:28px 0 12px">'+(d.badge||'MEMBER PORTAL')+'</div><h1 style="font-size:52px;line-height:1.05;margin:8px 0">'+(d.title1||'Welcome')+' <span style="color:'+(d.accent||'#f5b301')+'">'+(d.title2||'Back')+'</span></h1><p style="opacity:.8;line-height:1.6;max-width:460px">'+(d.text||'Sign in to access your dues, records and association updates.')+'</p>';
+ var btn=[].slice.call(sec.querySelectorAll('button')).find(function(b){return b.textContent.trim()==='Login'||b.textContent.trim()===(d.buttonText||'Login')});
+ if(btn){btn.textContent=d.buttonText||'Login';btn.style.background=d.accent||'#f5b301';btn.style.color='#111';btn.style.width='100%';btn.style.maxWidth='460px';}
+}
+function settings(){
+ var s=document.getElementById('view-settings');if(!s||document.getElementById('detailedLoginBox'))return;
+ var d=getD(),box=document.createElement('div');box.id='detailedLoginBox';box.className='card';box.style.cssText='background:#132f4c;color:#fff;margin-top:14px';
+ box.innerHTML='<h3 style="margin:0">Detailed Login Design</h3><p class="small" style="color:#fff;opacity:.85">Front image and logo are separate. Logo upload is in Settings 1. Logo above.</p>'
+ +'<label>Template</label><select id="dTemplate"><option value="sample1">Sample 1 Navy Yellow Sharp Blob</option><option value="sample2">Sample 2 Dark Purple Arch</option><option value="sample3">Sample 3 Purple Slanted</option></select>'
+ +'<label>Front Image</label><input type="file" id="dFront" accept="image/*"><img id="dPrev" style="width:160px;height:120px;object-fit:cover;border-radius:14px;display:none">'
+ +'<label>Image Zoom</label><input type="range" id="dZoom" min="1" max="2" step="0.05">'
+ +'<label>Image Position Left / Right</label><input type="range" id="dPosX" min="0" max="100">'
+ +'<label>Image Position Up / Down</label><input type="range" id="dPosY" min="0" max="100">'
+ +'<label>Show Logo on Login</label><select id="dLogoShow"><option value="yes">Yes</option><option value="no">No</option></select>'
+ +'<label>Logo Size</label><input type="range" id="dLogoSize" min="34" max="110">'
+ +'<label>Badge Text</label><input id="dBadge"><label>Title 1</label><input id="dTitle1"><label>Title 2 Yellow</label><input id="dTitle2"><label>Small Text</label><input id="dText">'
+ +'<label>Main Colour</label><input type="color" id="dMain"><label>Accent / Border Colour</label><input type="color" id="dAccent"><label>Background Colour</label><input type="color" id="dBg">'
+ +'<label>Glass Card</label><select id="dGlassShow"><option value="yes">Show</option><option value="no">Hide</option></select><input id="dGlassTitle" placeholder="Glass card title"><input id="dGlassText" placeholder="Glass card text">'
+ +'<label>Bottom Right Box</label><select id="dBottomShow"><option value="yes">Show</option><option value="no">Hide</option></select><input id="dBottomText" placeholder="Bottom text">'
+ +'<label>Login Button Text</label><input id="dButton">'
+ +'<button class="btn" id="dSave" style="background:#f5b301;color:#111;border-radius:999px;font-weight:800">Save Detailed Login Design</button>';
+ s.appendChild(box);
+ var v=function(id,val){document.getElementById(id).value=val};
+ v('dTemplate',d.template||'sample1');v('dZoom',d.zoom||1);v('dPosX',d.posX||50);v('dPosY',d.posY||50);v('dLogoShow',d.logoShow||'yes');v('dLogoSize',d.logoSize||58);
+ v('dBadge',d.badge||'MEMBER PORTAL');v('dTitle1',d.title1||'Welcome');v('dTitle2',d.title2||'Back');v('dText',d.text||'Sign in to access your dues, records and association updates.');
+ v('dMain',d.main||'#132f4c');v('dAccent',d.accent||'#f5b301');v('dBg',d.bg||'#ffffff');v('dGlassShow',d.glassShow||'yes');v('dGlassTitle',d.glassTitle||'Committed to Stronger Primary Healthcare');v('dGlassText',d.glassText||'Serving communities with professionalism and care.');v('dBottomShow',d.bottomShow||'yes');v('dBottomText',d.bottomText||'LSPHCB AHRIMPN');v('dButton',d.buttonText||'Login');
+ if(d.frontImg){var p=document.getElementById('dPrev');p.src=d.frontImg;p.style.display='block';}
+ document.getElementById('dFront').onchange=function(e){var f=e.target.files[0];if(!f)return;if(f.size>1500000){alert('Image too large, below 1.5MB');return;}var r=new FileReader();r.onload=function(){d.frontImg=r.result;var p=document.getElementById('dPrev');p.src=r.result;p.style.display='block';};r.readAsDataURL(f);};
+ document.getElementById('dSave').onclick=function(){var g=function(id){return document.getElementById(id).value};
+  d.template=g('dTemplate');d.zoom=Number(g('dZoom'));d.posX=Number(g('dPosX'));d.posY=Number(g('dPosY'));d.logoShow=g('dLogoShow');d.logoSize=Number(g('dLogoSize'));
+  d.badge=g('dBadge');d.title1=g('dTitle1');d.title2=g('dTitle2');d.text=g('dText');d.main=g('dMain');d.accent=g('dAccent');d.bg=g('dBg');
+  d.glassShow=g('dGlassShow');d.glassTitle=g('dGlassTitle');d.glassText=g('dGlassText');d.bottomShow=g('dBottomShow');d.bottomText=g('dBottomText');d.buttonText=g('dButton');
+  saveD(d);apply();alert('Detailed login design saved. Click Push to Cloud.');};
+}
+apply();settings();setInterval(function(){apply();settings();},1200);
+})();
+</script>
 </body>
 </html>
