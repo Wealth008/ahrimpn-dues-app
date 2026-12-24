@@ -312,5 +312,14 @@ function fix(){
 fix();setInterval(fix,1000);
 })();
 </script>
+<script>
+setInterval(function(){
+ document.querySelectorAll('#view-login h2').forEach(function(h){
+  if(h.textContent.includes('Welcome Back')){
+   h.parentNode.style.display='none';
+  }
+ });
+},300);
+</script>
 </body>
 </html>
