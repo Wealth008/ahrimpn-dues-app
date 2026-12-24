@@ -412,5 +412,56 @@ function settings(){
 apply();settings();setInterval(function(){apply();settings();},1200);
 })();
 </script>
+<style>
+#stableLogin{position:fixed;inset:0;z-index:999;background:#fff;color:#132f4c;display:flex;overflow:hidden;font-family:system-ui,Arial}
+#stableLogin.hidden{display:none}
+#stableLeft{width:48%;padding:38px 5vw;overflow:auto}
+#stableRight{width:52%;position:relative;background:#132f4c;border-left:12px solid #f5b301;border-radius:46% 0 0 46%/58% 0 0 42%;overflow:hidden}
+#stableRight img{width:100%;height:100%;object-fit:cover;display:block}
+#stableLeft input{width:100%;max-width:460px;padding:15px 20px;border:1px solid #d7dee8;border-radius:999px;margin:8px 0;font-size:15px}
+#stableLeft button{width:100%;max-width:460px;padding:14px 22px;border:0;border-radius:999px;margin:7px 0;font-weight:800;cursor:pointer}
+@media(max-width:760px){#stableLogin{flex-direction:column}#stableLeft{width:100%;order:2}#stableRight{width:100%;height:42vh;border-left:0;border-bottom:10px solid #f5b301;border-radius:0 0 46% 46%/0 0 18% 18%}}
+</style>
+<div id="stableLogin" class="hidden"></div>
+<script>
+(function(){
+var last='';
+function build(){
+ var sec=document.getElementById('view-login'),box=document.getElementById('stableLogin');
+ if(!sec||!box)return;
+ var logged=sec.classList.contains('hidden');
+ box.classList.toggle('hidden',logged);
+ if(logged)return;
+ var a=JSON.parse(localStorage.getItem('ahrimpn_assoc_v2')||'{}');
+ var d=JSON.parse(localStorage.getItem('ahrimpn_login_design_v2')||'{}');
+ if(a.loginDesign)d=Object.assign({},a.loginDesign,d);
+ var img=d.frontImg||a.loginImg||'';
+ var sig=[img.length,a.logo?a.logo.length:0,d.title1,d.title2,d.badge,d.text,d.accent,d.main,d.bg,d.zoom,d.posX,d.posY,d.glassTitle].join('|');
+ if(sig===last)return;last=sig;
+ box.style.background=d.bg||'#fff';box.style.color=d.main||'#132f4c';
+ box.innerHTML='<div id="stableLeft">'
+ +'<div style="display:flex;align-items:center;gap:12px">'+(a.logo?'<img src="'+a.logo+'" style="width:58px;height:58px;object-fit:contain">':'')+'<div><b>'+(a.name||'LSPHCB AHRIMPN')+'</b><div style="font-size:12px;opacity:.75">Lagos State Chapter</div></div></div>'
+ +'<div style="display:inline-block;background:#e8eef7;padding:7px 14px;border-radius:999px;font-weight:800;font-size:12px;letter-spacing:1px;margin:30px 0 12px">'+(d.badge||'MEMBER PORTAL')+'</div>'
+ +'<h1 style="font-size:54px;line-height:1.05;margin:8px 0">'+(d.title1||'Welcome')+' <span style="color:'+(d.accent||'#f5b301')+'">'+(d.title2||'Back')+'</span></h1>'
+ +'<p style="opacity:.8;line-height:1.6;max-width:460px">'+(d.text||'Sign in to access your dues, records and association updates.')+'</p>'
+ +'<input id="stableEmail" placeholder="Email"><input id="stablePass" type="password" placeholder="Password">'
+ +'<button id="stableBtn" style="background:'+(d.accent||'#f5b301')+';color:#111">'+(d.buttonText||'Login')+'</button>'
+ +'<button id="stableForgot" style="background:#eef2f7;color:#132f4c">Forgot Password</button>'
+ +'<p style="font-size:13px;opacity:.75">Confidentiality, Our Watch word</p></div>'
+ +'<div id="stableRight" style="border-left-color:'+(d.accent||'#f5b301')+'">'
+ +(img?'<img src="'+img+'" style="transform:scale('+(d.zoom||1)+');object-position:'+(d.posX||50)+'% '+(d.posY||50)+'%">':'<div style="color:#fff;padding:80px 30px;text-align:center">Upload front image in Settings</div>')
+ +(d.glassShow==='no'?'':'<div style="position:absolute;left:36px;bottom:104px;background:rgba(255,255,255,.9);border-radius:16px;padding:16px 20px;max-width:340px;color:#132f4c"><b>'+(d.glassTitle||'Committed to Stronger Primary Healthcare')+'</b><div style="font-size:13px;opacity:.85;margin-top:5px">'+(d.glassText||'Serving communities with professionalism and care.')+'</div></div>')
+ +(d.bottomShow==='no'?'':'<div style="position:absolute;right:0;bottom:0;background:#132f4c;color:#fff;padding:18px 28px;border-radius:22px 0 0 0"><b>'+(d.bottomText||'LSPHCB AHRIMPN')+'</b><div style="font-size:12px;opacity:.85">Lagos State Chapter</div></div>')
+ +'</div>';
+ document.getElementById('stableBtn').onclick=function(){
+  document.getElementById('loginEmail').value=document.getElementById('stableEmail').value;
+  document.getElementById('loginPass').value=document.getElementById('stablePass').value;
+  doLogin();
+ };
+ document.getElementById('stableForgot').onclick=function(){alert('Use Forgot Password after contacting Admin, or use Reset Login in old page from Admin.');};
+}
+build();setInterval(build,1000);
+})();
+</script>
 </body>
 </html>
