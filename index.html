@@ -490,5 +490,56 @@ function addControl(){
 applySize();addControl();setInterval(function(){applySize();addControl();},800);
 })();
 </script>
+<script>
+(function(){
+function getD(){return JSON.parse(localStorage.getItem('ahrimpn_login_design_v2')||'{}');}
+function getA(){return JSON.parse(localStorage.getItem('ahrimpn_assoc_v2')||'{}');}
+function saveD(d){localStorage.setItem('ahrimpn_login_design_v2',JSON.stringify(d));var a=getA();a.loginDesign=d;if(d.frontImg)a.loginImg=d.frontImg;localStorage.setItem('ahrimpn_assoc_v2',JSON.stringify(a));if(typeof pushToCloud==='function')pushToCloud();}
+function syncImages(){
+ var d=getD(),a=getA(),changed=false;
+ ['loginImgPrev','dPrev'].forEach(function(id){var p=document.getElementById(id);if(p&&p.src&&p.src.startsWith('data:image')&&d.frontImg!==p.src){d.frontImg=p.src;changed=true;}});
+ if(!d.frontImg&&a.loginImg){d.frontImg=a.loginImg;changed=true;}
+ if(changed)saveD(d);
+ ['loginImgPrev','dPrev'].forEach(function(id){var p=document.getElementById(id);if(p&&d.frontImg){p.src=d.frontImg;p.style.display='block';}});
+}
+function apply(){
+ syncImages();var d=getD();
+ var set=function(sel,prop,val){document.querySelectorAll(sel).forEach(function(e){e.style.setProperty(prop,val,'important');});};
+ set('#stableLeft img','width',(d.frontLogoSize||110)+'px');set('#stableLeft img','height',(d.frontLogoSize||110)+'px');
+ set('#sidebar .appLogo','width',(d.menuLogoSize||130)+'px');set('#sidebar .appLogo','height',(d.menuLogoSize||130)+'px');
+ set('#stableRight','width',(d.frontImgWidth||52)+'%');set('#stableLeft','width',(100-(d.frontImgWidth||52))+'%');
+ set('#stableRight img','transform','scale('+(d.frontImgZoom||d.zoom||1)+')');
+ set('#stableLeft h1','font-size',(d.titleFont||54)+'px');
+ set('#stableLeft p','font-size',(d.textFont||16)+'px');
+ set('#stableLeft input','font-size',(d.inputFont||16)+'px');set('#stableLeft input','padding',(d.inputPad||15)+'px 20px');
+ set('#stableLeft button','font-size',(d.buttonFont||16)+'px');set('#stableLeft button','padding',(d.buttonPad||14)+'px 22px');
+ set('body','font-size',(d.appFont||14)+'px');
+ set('#sidebar button','font-size',(d.menuFont||15)+'px');set('#sidebar','width',(d.menuWidth||250)+'px');
+ set('header','font-size',(d.headerFont||16)+'px');
+ set('.card h2','font-size',(d.headingFont||24)+'px');
+}
+function control(){
+ var s=document.getElementById('view-settings');if(!s||document.getElementById('absoluteBox'))return;
+ var d=getD(),box=document.createElement('div');box.id='absoluteBox';box.className='card';box.style.cssText='background:#111827;color:#fff;margin-top:14px';
+ var rows=[
+ ['frontLogoSize','Front Page Logo Size px',20,1000,110],['menuLogoSize','Menu Logo Size px',20,1000,130],
+ ['frontImgWidth','Front Image Width %',20,90,52],['frontImgZoom','Front Image Zoom',1,4,1],
+ ['titleFont','Welcome Title Font px',20,160,54],['textFont','Front Small Text Font px',10,60,16],
+ ['inputFont','Email/Password Font px',10,60,16],['inputPad','Email/Password Height px',6,60,15],
+ ['buttonFont','Login Button Font px',10,60,16],['buttonPad','Login Button Height px',6,60,14],
+ ['appFont','Whole App Font px',10,40,14],['menuFont','Menu Font px',10,50,15],['menuWidth','Menu Width px',160,600,250],
+ ['headerFont','Header Font px',10,60,16],['headingFont','Page Heading Font px',14,80,24]
+ ];
+ box.innerHTML='<h3 style="margin:0">Absolute Design Control</h3><p class="small" style="color:#fff;opacity:.85">Move slider, change shows immediately. Logo up to 1000px. Front image upload in Login Page Design OR Detailed Login Design, both now same image.</p>'
+ +rows.map(function(r){return '<label>'+r[1]+': <b id="v_'+r[0]+'"></b></label><input type="range" id="a_'+r[0]+'" min="'+r[2]+'" max="'+r[3]+'" step="'+(r[0]==='frontImgZoom'?'0.05':'1')+'">';}).join('')
+ +'<button class="btn" id="saveAbsolute" style="background:#f5b301;color:#111;border-radius:999px;font-weight:800">Save Absolute Design</button>';
+ s.appendChild(box);
+ rows.forEach(function(r){var el=document.getElementById('a_'+r[0]);el.value=d[r[0]]||r[4];document.getElementById('v_'+r[0]).textContent=el.value;
+  el.oninput=function(){document.getElementById('v_'+r[0]).textContent=el.value;var x=getD();x[r[0]]=Number(el.value);localStorage.setItem('ahrimpn_login_design_v2',JSON.stringify(x));apply();};});
+ document.getElementById('saveAbsolute').onclick=function(){saveD(getD());apply();alert('Absolute design saved. Click Push to Cloud.');};
+}
+apply();control();setInterval(function(){apply();control();},800);
+})();
+</script>
 </body>
 </html>
