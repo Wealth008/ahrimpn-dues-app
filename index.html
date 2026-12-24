@@ -285,5 +285,32 @@ function applyFull(){
 applyFull();setInterval(applyFull,800);
 })();
 </script>
+<style>
+#view-login{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important}
+#loginLeft{width:48%!important;max-width:520px!important}
+#loginHero{width:48%!important;order:2!important}
+#loginLeft .appLogo{display:none!important}
+@media(max-width:760px){#view-login{flex-direction:column!important}#loginLeft,#loginHero{width:100%!important}}
+</style>
+<script>
+(function(){
+var last='';
+function fix(){
+ var a=JSON.parse(localStorage.getItem('ahrimpn_assoc_v2')||'{}');
+ var prev=document.getElementById('loginImgPrev');
+ if(prev&&prev.src&&prev.src.startsWith('data:image')&&a.loginImg!==prev.src){a.loginImg=prev.src;localStorage.setItem('ahrimpn_assoc_v2',JSON.stringify(a));}
+ var sec=document.getElementById('view-login');if(!sec)return;
+ var left=document.getElementById('loginLeft');
+ if(!left){left=document.createElement('div');left.id='loginLeft';sec.insertBefore(left,sec.firstChild);}
+ var hero=document.getElementById('loginHero');
+ if(!hero){hero=document.createElement('div');hero.id='loginHero';sec.appendChild(hero);}
+ [].slice.call(sec.children).forEach(function(ch){if(ch!==left&&ch!==hero)left.appendChild(ch);});
+ var sig=(a.loginTemplate||'sample1')+'|'+(a.loginImg?a.loginImg.length:0)+'|'+(a.loginTitle1||'')+'|'+(a.loginTitle2||'');
+ if(sig===last)return;last=sig;
+ hero.innerHTML=a.loginImg?'<img src="'+a.loginImg+'">':'<div style="border:3px dashed rgba(255,255,255,.6);border-radius:24px;padding:60px 20px;text-align:center">Upload front image in Settings</div>';
+}
+fix();setInterval(fix,1000);
+})();
+</script>
 </body>
 </html>
