@@ -321,5 +321,28 @@ setInterval(function(){
  });
 },300);
 </script>
+<style>
+#loginHero h1,
+#loginHero p,
+#loginHero > div > div:first-child{
+  display:none!important;
+}
+#loginHero > div{
+  display:block!important;
+  text-align:center!important;
+}
+#loginHero img{
+  width:min(42vw,560px)!important;
+  height:min(78vh,620px)!important;
+  object-fit:cover!important;
+  margin:auto!important;
+}
+#view-login h2{
+  display:none!important;
+}
+@media(max-width:760px){
+  #loginHero img{width:82vw!important;height:42vh!important}
+}
+</style>
 </body>
 </html>
