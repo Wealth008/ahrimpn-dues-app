@@ -214,5 +214,76 @@ function applyLogo(){
 applyLogo();
 setInterval(applyLogo, 2000);
 </script>
+<script>
+(function(){
+var assoc=JSON.parse(localStorage.getItem('ahrimpn_assoc_v2')||'{}');
+function saveAssoc2(){localStorage.setItem('ahrimpn_assoc_v2',JSON.stringify(assoc));if(typeof pushToCloud==='function')pushToCloud();}
+function applyLogin(){
+ assoc=JSON.parse(localStorage.getItem('ahrimpn_assoc_v2')||'{}');
+ var sec=document.getElementById('view-login');if(!sec)return;
+ sec.style.cssText='background:'+(assoc.loginBg||'#132f4c')+';color:#fff;border-radius:18px;padding:28px;max-width:980px;margin:24px auto;box-shadow:0 18px 40px rgba(0,0,0,.25)';
+ var hero=document.getElementById('loginHero');
+ if(!hero){hero=document.createElement('div');hero.id='loginHero';sec.insertBefore(hero,sec.firstChild);}
+ hero.innerHTML='<div style="display:flex;gap:24px;flex-wrap:wrap;align-items:center"><div style="flex:1;min-width:260px"><div style="color:'+(assoc.loginAccent||'#f5b301')+';font-weight:800;letter-spacing:1px">'+(assoc.name||'LSPHCB AHRIMPN')+'</div><h1 style="font-size:42px;line-height:1.05;margin:14px 0"><span style="color:'+(assoc.loginAccent||'#f5b301')+'">'+(assoc.loginTitle1||'Welcome')+'</span><br>'+(assoc.loginTitle2||'Back')+'</h1><p style="opacity:.85;line-height:1.6">'+(assoc.loginText||'Confidentiality, Our Watch word. Login to manage members, dues and reports.')+'</p></div><div style="flex:1;min-width:260px;text-align:center"><div style="background:'+(assoc.loginAccent||'#f5b301')+';border-radius:58% 42% 55% 45%/48% 55% 45% 52%;padding:10px;display:inline-block"><img id="loginImg" style="width:320px;max-width:78vw;height:320px;object-fit:cover;border-radius:58% 42% 55% 45%/48% 55% 45% 52%;display:'+(assoc.loginImg?'block':'none')+'"></div>'+(assoc.loginImg?'':'<p style="opacity:.8">Upload login image in Settings</p>')+'</div></div>';
+ var im=document.getElementById('loginImg');if(im&&assoc.loginImg)im.src=assoc.loginImg;
+ sec.querySelectorAll('input').forEach(function(i){i.style.cssText='width:100%;padding:14px 18px;border:0;border-radius:999px;margin:8px 0;font-size:15px';});
+ sec.querySelectorAll('button').forEach(function(b){b.style.borderRadius='999px';b.style.padding='13px 22px';b.style.fontWeight='800';});
+ var loginBtn=[].slice.call(sec.querySelectorAll('button')).find(function(b){return b.textContent.trim()==='Login';});
+ if(loginBtn){loginBtn.style.background=assoc.loginAccent||'#f5b301';loginBtn.style.color='#111';loginBtn.style.width='180px';}
+}
+function addSettings(){
+ var s=document.getElementById('view-settings');if(!s||document.getElementById('loginDesignBox'))return;
+ var d=document.createElement('div');d.id='loginDesignBox';d.className='card';d.style.cssText='background:#132f4c;color:#fff;margin-top:14px';
+ d.innerHTML='<h3 style="margin:0">Login Page Design</h3><p class="small" style="color:#fff;opacity:.85">Separate from menu logo. Changes show on login page after Save + Push.</p><img id="loginImgPrev" style="width:180px;height:180px;object-fit:cover;border-radius:50%;display:none;margin:8px 0"><input type="file" id="loginImgFile" accept="image/*"><input id="loginTitle1" placeholder="Title line 1 e.g. Welcome"><input id="loginTitle2" placeholder="Title line 2 e.g. Back"><input id="loginText" placeholder="Small text under title"><label class="small" style="color:#fff">Background colour</label><input type="color" id="loginBg"><label class="small" style="color:#fff">Yellow / accent colour</label><input type="color" id="loginAccent"><button class="btn" id="saveLoginDesign" style="background:#f5b301;color:#111;border-radius:999px;font-weight:800">Save Login Design</button><button class="btn btn-outline" id="removeLoginImg">Remove Login Image</button>';
+ s.appendChild(d);
+ document.getElementById('loginTitle1').value=assoc.loginTitle1||'Welcome';
+ document.getElementById('loginTitle2').value=assoc.loginTitle2||'Back';
+ document.getElementById('loginText').value=assoc.loginText||'Confidentiality, Our Watch word. Login to manage members, dues and reports.';
+ document.getElementById('loginBg').value=assoc.loginBg||'#132f4c';
+ document.getElementById('loginAccent').value=assoc.loginAccent||'#f5b301';
+ if(assoc.loginImg){var p=document.getElementById('loginImgPrev');p.src=assoc.loginImg;p.style.display='block';}
+ document.getElementById('loginImgFile').onchange=function(e){var f=e.target.files[0];if(!f)return;if(f.size>1500000){alert('Image too large. Use below 1.5MB');return;}var r=new FileReader();r.onload=function(){assoc.loginImg=r.result;var p=document.getElementById('loginImgPrev');p.src=r.result;p.style.display='block';};r.readAsDataURL(f);};
+ document.getElementById('saveLoginDesign').onclick=function(){assoc.loginTitle1=document.getElementById('loginTitle1').value.trim()||'Welcome';assoc.loginTitle2=document.getElementById('loginTitle2').value.trim()||'Back';assoc.loginText=document.getElementById('loginText').value.trim();assoc.loginBg=document.getElementById('loginBg').value;assoc.loginAccent=document.getElementById('loginAccent').value;saveAssoc2();applyLogin();alert('Login design saved. Click Push to Cloud.');};
+ document.getElementById('removeLoginImg').onclick=function(){assoc.loginImg='';saveAssoc2();applyLogin();alert('Login image removed');};
+}
+applyLogin();addSettings();setInterval(function(){applyLogin();addSettings();},3000);
+})();
+</script>
+<style>
+#view-login{position:fixed!important;inset:0!important;z-index:30!important;max-width:none!important;width:100%!important;height:100vh!important;margin:0!important;border-radius:0!important;overflow:auto!important;display:grid!important;grid-template-columns:1fr 1fr!important;align-items:center!important;gap:30px!important;padding:40px 6vw!important}
+#view-login.hidden{display:none!important}
+#loginHero{order:2!important;text-align:center!important}
+#loginHero img{width:min(42vw,560px)!important;height:min(78vh,620px)!important;object-fit:cover!important;display:block!important;margin:auto!important}
+body.sample1 #view-login{background:#132f4c!important;color:#fff!important}
+body.sample1 #loginHero img{border-radius:58% 42% 55% 45%/48% 55% 45% 52%!important;border:12px solid #f5b301!important}
+body.sample2 #view-login{background:radial-gradient(circle at 15% 20%,#3b0764,transparent 35%),radial-gradient(circle at 85% 80%,#701a75,transparent 38%),#050510!important;color:#fff!important}
+body.sample2 #loginHero img{border-radius:999px 999px 24px 24px!important;border:6px solid #a855f7!important}
+body.sample3 #view-login{background:linear-gradient(120deg,#2e1065,#6d28d9 55%,#a21caf)!important;color:#fff!important}
+body.sample3 #loginHero img{border-radius:0!important;clip-path:polygon(16% 0,100% 0,100% 100%,0 100%)!important}
+#view-login input{width:100%!important;max-width:460px!important;padding:15px 20px!important;border-radius:999px!important;border:0!important;margin:8px 0!important}
+#view-login button{border-radius:999px!important;padding:13px 26px!important;font-weight:800!important;margin:6px 6px 6px 0!important}
+@media(max-width:760px){#view-login{grid-template-columns:1fr!important;padding:24px!important}#loginHero{order:-1!important}#loginHero img{width:82vw!important;height:42vh!important}}
+</style>
+<script>
+(function(){
+function getA(){return JSON.parse(localStorage.getItem('ahrimpn_assoc_v2')||'{}');}
+function applyFull(){
+ var a=getA(),sec=document.getElementById('view-login');if(!sec)return;
+ var t=['sample1','sample2','sample3'].includes(a.loginTemplate)?a.loginTemplate:'sample1';
+ document.body.className=document.body.className.replace(/sample[123]/g,'').trim()+' '+t;
+ var hero=document.getElementById('loginHero');
+ if(!hero){hero=document.createElement('div');hero.id='loginHero';sec.appendChild(hero);}
+ hero.innerHTML=a.loginImg?'<img src="'+a.loginImg+'">':'<div style="border:3px dashed rgba(255,255,255,.6);border-radius:24px;padding:60px 20px">Upload front image in Settings<br><b>Login Page Design</b></div>';
+ var title=document.getElementById('loginFullTitle');
+ if(!title){title=document.createElement('div');title.id='loginFullTitle';sec.insertBefore(title,sec.firstChild);}
+ title.innerHTML='<div style="font-weight:800;letter-spacing:1px;opacity:.9">'+(a.name||'LSPHCB AHRIMPN')+'</div><h1 style="font-size:52px;line-height:1.05;margin:14px 0"><span style="color:'+(t==='sample1'?'#f5b301':'#e9d5ff')+'">'+(a.loginTitle1||'Welcome')+'</span><br>'+(a.loginTitle2||'Back')+'</h1><p style="opacity:.85;line-height:1.6;max-width:460px">'+(a.loginText||'Confidentiality, Our Watch word. Login to manage members, dues and reports.')+'</p>';
+ var btn=[].slice.call(sec.querySelectorAll('button')).find(function(b){return b.textContent.trim()==='Login';});
+ if(btn){btn.style.background=t==='sample1'?'#f5b301':(t==='sample2'?'linear-gradient(90deg,#2563eb,#9333ea)':'transparent');btn.style.color=t==='sample1'?'#111':'#fff';btn.style.border=t==='sample3'?'2px solid #fff':'0';}
+ var sel=document.getElementById('loginTemplate');
+ if(sel){sel.innerHTML='<option value="sample1">Sample 1 - Navy Yellow Blob</option><option value="sample2">Sample 2 - Dark Purple Arch</option><option value="sample3">Sample 3 - Purple Slanted</option>';sel.value=t;}
+}
+applyFull();setInterval(applyFull,800);
+})();
+</script>
 </body>
 </html>
