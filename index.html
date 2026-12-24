@@ -541,5 +541,50 @@ function control(){
 apply();control();setInterval(function(){apply();control();},800);
 })();
 </script>
+<script>
+(function(){
+var oldPush=window.pushToCloud,oldPull=window.pullFromCloud;
+function clean(){
+ var a=JSON.parse(localStorage.getItem('ahrimpn_assoc_v2')||'{}');
+ var d=JSON.parse(localStorage.getItem('ahrimpn_login_design_v2')||'{}');
+ if(d.frontImg)a.loginImg=d.frontImg;
+ if(a.loginDesign)delete a.loginDesign.frontImg;
+ localStorage.setItem('ahrimpn_assoc_v2',JSON.stringify(a));
+ return {a:a,d:d};
+}
+function compress(src,cb){
+ if(!src||!src.startsWith('data:image'))return cb(src);
+ var im=new Image();im.onload=function(){
+  var max=1200,w=im.width,h=im.height;
+  if(w>max){h=Math.round(h*max/w);w=max;}
+  var c=document.createElement('canvas');c.width=w;c.height=h;
+  c.getContext('2d').drawImage(im,0,0,w,h);
+  cb(c.toDataURL('image/jpeg',0.75));
+ };im.onerror=function(){cb(src)};im.src=src;
+}
+window.pushToCloud=function(){
+ var x=clean();
+ compress(x.a.loginImg,function(small){
+  x.a.loginImg=small;x.d.frontImg=small;
+  if(x.a.loginDesign)delete x.a.loginDesign.frontImg;
+  localStorage.setItem('ahrimpn_assoc_v2',JSON.stringify(x.a));
+  localStorage.setItem('ahrimpn_login_design_v2',JSON.stringify(x.d));
+  var size=Math.round(JSON.stringify(localStorage).length/1024);
+  if(oldPush)oldPush();
+  setTimeout(function(){alert('Push sent. Data size: '+size+'KB. Check other device: Pull from Cloud.');},1500);
+ });
+};
+window.pullFromCloud=function(){
+ if(oldPull)oldPull();
+ setTimeout(function(){
+  if(typeof renderNotifications==='function')renderNotifications();
+  if(typeof updateBell==='function')updateBell();
+  if(typeof renderAll==='function')renderAll();
+  alert('Pull finished. Page will refresh so notification bell updates.');
+  location.reload();
+ },2500);
+};
+})();
+</script>
 </body>
 </html>
