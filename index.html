@@ -647,5 +647,18 @@ document.addEventListener('click',function(e){
  centerLogo();setTimeout(centerLogo,800);setTimeout(centerLogo,2000);
 })();
 </script>
+<style>
+/* Glass text: move right, never under curve */
+[class*="glass"],[class*="hero-card"],[class*="front-card"]{
+ left:auto!important;right:28px!important;bottom:36px!important;
+ transform:none!important;max-width:min(420px,42vw)!important;z-index:20!important;
+}
+@media(max-width:700px){
+ [class*="glass"],[class*="hero-card"],[class*="front-card"]{
+  right:14px!important;bottom:22px!important;max-width:52vw!important;
+  font-size:12px!important;padding:12px!important;
+ }
+}
+</style>
 </body>
 </html>
