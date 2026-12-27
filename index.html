@@ -586,5 +586,25 @@ window.pullFromCloud=function(){
 };
 })();
 </script>
+<script>
+setTimeout(function(){
+ var lastId=setInterval(function(){},99999);
+ for(var i=1;i<lastId;i++)clearInterval(i);
+ function applyAll(){
+  var d={};try{d=JSON.parse(localStorage.getItem('ahrimpn_login_design_v2')||'{}')}catch(e){}
+  if(typeof applyLogo==='function')applyLogo();
+  document.querySelectorAll('#stableLeft img').forEach(function(im){im.style.width=(d.frontLogoSize||110)+'px';im.style.height=(d.frontLogoSize||110)+'px';});
+  document.querySelectorAll('#sidebar .appLogo').forEach(function(im){im.style.width=(d.menuLogoSize||130)+'px';im.style.height=(d.menuLogoSize||130)+'px';});
+  document.querySelectorAll('#stableLeft h1').forEach(function(e){e.style.fontSize=(d.titleFont||54)+'px';});
+  document.querySelectorAll('body').forEach(function(e){e.style.fontSize=(d.appFont||14)+'px';});
+  var img=document.querySelector('#stableRight img');
+  if(img&&d.frontImg&&img.src!==d.frontImg)img.src=d.frontImg;
+  if(img)img.style.transform='scale('+(d.frontImgZoom||d.zoom||1)+')';
+  var old=document.getElementById('loginDesignBox');if(old)old.style.display='none';
+  if(typeof updateBell==='function')updateBell();
+ }
+ applyAll();setInterval(applyAll,1000);
+},2500);
+</script>
 </body>
 </html>
