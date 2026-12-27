@@ -617,5 +617,35 @@ document.addEventListener('click',function(e){
 });
 })();
 </script>
+<style>
+.login-logo,.front-logo,.logo-wrap,.brand-wrap{
+ display:flex!important;flex-direction:column!important;
+ align-items:center!important;justify-content:center!important;
+ text-align:center!important;margin-left:auto!important;margin-right:auto!important;width:100%!important;
+}
+.login-logo img,.front-logo img,.logo-wrap img,.brand-wrap img{
+ display:block!important;margin:0 auto!important;
+}
+</style>
+<script>
+(function(){
+ function centerLogo(){
+  var imgs=document.querySelectorAll('img');
+  imgs.forEach(function(img){
+   var src=(img.src||'')+(img.alt||'')+(img.className||'');
+   var near=document.body.innerText.indexOf('Welcome Back')>-1;
+   if(near && /logo/i.test(src) && img.getBoundingClientRect().top<400){
+     img.style.display='block';img.style.margin='0 auto';
+     var p=img.parentElement;
+     if(p){p.style.display='flex';p.style.flexDirection='column';
+       p.style.alignItems='center';p.style.justifyContent='center';
+       p.style.textAlign='center';p.style.width='100%';
+       p.style.marginLeft='auto';p.style.marginRight='auto';}
+   }
+  });
+ }
+ centerLogo();setTimeout(centerLogo,800);setTimeout(centerLogo,2000);
+})();
+</script>
 </body>
 </html>
