@@ -684,5 +684,15 @@ document.addEventListener('click',function(e){
  toast('🔧 Push/Pull repair loaded');
 })();
 </script>
+<script>
+(function(){
+ function toast(m){ if(window.showToast)showToast(m); else alert(m); }
+ document.addEventListener('click',function(e){
+  ... rest of script ...
+ },true);
+})();
+</script>
+</body>
+</html>
 </body>
 </html>
