@@ -569,5 +569,53 @@ document.addEventListener('click',function(e){
 });
 })();
 </script>
+<script>
+(function(){
+// 1. Remove words beside logo, keep logo image
+document.querySelectorAll('div,span,p').forEach(function(el){
+ if(el.children.length===0 && /^(LSPHCB AHRIMPN|Lagos State Chapter)$/.test(el.textContent.trim())){
+   var p=el.parentElement;
+   if(p && !p.querySelector('img')) p.style.display='none';
+   el.style.display='none';
+ }
+});
+// 2. Compress front picture before push, show toast reaction
+function compress(cb){
+ try{
+  var d=JSON.parse(localStorage.getItem('ahrimpn_login_design_v2')||'{}');
+  if(!d.frontImg || d.frontImg.length<250000){cb();return;}
+  var img=new Image();
+  img.onload=function(){
+   var c=document.createElement('canvas'),w=700,h=Math.round(img.height*w/img.width);
+   c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);
+   d.frontImg=c.toDataURL('image/jpeg',0.72);
+   localStorage.setItem('ahrimpn_login_design_v2',JSON.stringify(d));
+   var a=JSON.parse(localStorage.getItem('ahrimpn_assoc_v2')||'{}');
+   a.loginDesign=d;delete a.loginImg;
+   localStorage.setItem('ahrimpn_assoc_v2',JSON.stringify(a));
+   cb();
+  };
+  img.onerror=cb;img.src=d.frontImg;
+ }catch(e){cb();}
+}
+var oldPush=window.pushToCloud;
+window.pushToCloud=function(){
+ if(window.showToast)showToast('⏳ Pushing to cloud...');
+ compress(function(){
+  try{
+   var r=oldPush&&oldPush();
+   if(r&&r.then)r.then(function(){showToast('✅ Push to Cloud successful');})
+     .catch(function(e){showToast('❌ Push failed: '+(e.message||e));});
+   else setTimeout(function(){showToast('✅ Push to Cloud done');},1500);
+  }catch(e){showToast('❌ Push failed: '+e.message);}
+ });
+};
+// 3. Auto-sync immediately after Save
+document.addEventListener('click',function(e){
+ var b=e.target.closest('button');
+ if(b&&/save/i.test(b.textContent))setTimeout(function(){window.pushToCloud();},900);
+});
+})();
+</script>
 </body>
 </html>
