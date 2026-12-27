@@ -660,39 +660,69 @@ document.addEventListener('click',function(e){
  }
 }
 </style>
+</body>
+</html>
 <script>
 (function(){
- function toast(m){ if(window.showToast)showToast(m); else alert(m); }
- document.querySelectorAll('button').forEach(function(b){
-  var t=b.textContent.trim().toLowerCase();
-  if(t.indexOf('push')>-1 || t.indexOf('pull')>-1){
-   b.onclick=function(e){
-    e.preventDefault();
-    var isPush=t.indexOf('push')>-1;
-    toast(isPush?'⏳ Push button clicked...':'⏳ Pull button clicked...');
-    try{
-     var fn=isPush?(window.pushToCloud||window.syncPush||window.pushCloud)
-                  :(window.pullFromCloud||window.syncPull||window.pullCloud);
-     if(!fn){toast('❌ No cloud function found');return;}
-     var r=fn();
-     if(r&&r.then)r.then(function(){toast('✅ '+(isPush?'Push':'Pull')+' successful');})
-       .catch(function(err){toast('❌ Failed: '+(err.message||err));});
-    }catch(err){toast('❌ Error: '+err.message);}
-   };
-  }
- });
- toast('🔧 Push/Pull repair loaded');
-})();
-</script>
-<script>
-(function(){
- function toast(m){ if(window.showToast)showToast(m); else alert(m); }
- document.addEventListener('click',function(e){
-  ... rest of script ...
- },true);
+// create toast properly
+... full v33 script I sent ...
+showToast('🔧 Cloud sync v33 loaded');
 })();
 </script>
 </body>
 </html>
+<script>
+(function(){
+var st=document.createElement('style');
+st.textContent='#toast{position:fixed;right:16px;top:76px;z-index:99999;background:#132f4c;color:#fff;padding:14px 18px;border-radius:14px;border-left:6px solid #f5b301;box-shadow:0 10px 30px rgba(0,0,0,.3);opacity:0;transform:translateX(30px);transition:.35s;max-width:82vw;font-weight:700}#toast.show{opacity:1;transform:none}';
+document.head.appendChild(st);
+var box=document.createElement('div');box.id='toast';document.body.appendChild(box);
+var tt;window.showToast=function(m){box.textContent=m;box.classList.add('show');clearTimeout(tt);tt=setTimeout(function(){box.classList.remove('show')},4000);};
+window.alert=function(m){showToast(m);};
+var KEYS=['ahrimpn_members_v31','ahrimpn_members_v24','ahrimpn_executives_v3','ahrimpn_exco_v24','ahrimpn_settings_v24','ahrimpn_general_v25','ahrimpn_dm_v25','ahrimpn_assoc_v2','ahrimpn_notifs_v25','ahrimpn_login_design_v2'];
+window.pushToCloud=function(){
+ showToast('⏳ Pushing to cloud...');
+ try{
+  if(typeof db==='undefined'||!db){showToast('❌ Firebase not connected');return;}
+  var data={};KEYS.forEach(function(k){var v=localStorage.getItem(k);if(v)data[k]=v;});
+  data._lastSync=new Date().toISOString();
+  db.ref('ahrimpn/main').set(data)
+   .then(function(){localStorage.setItem('ahrimpn_lastSync',data._lastSync);showToast('✅ Push successful. Other devices will update');})
+   .catch(function(e){showToast('❌ Push failed: '+e.message);});
+ }catch(e){showToast('❌ Push error: '+e.message);}
+};
+window.pullFromCloud=function(data){
+ function apply(d){
+  if(!d){showToast('❌ No data in cloud');return;}
+  KEYS.forEach(function(k){if(d[k])localStorage.setItem(k,d[k]);});
+  localStorage.setItem('ahrimpn_lastSync',d._lastSync||'');
+  showToast('✅ Pull successful. Refreshing...');
+  setTimeout(function(){location.reload();},1200);
+ }
+ if(data){apply(data);return;}
+ showToast('⏳ Pulling from cloud...');
+ try{db.ref('ahrimpn/main').once('value').then(function(s){apply(s.val());})
+  .catch(function(e){showToast('❌ Pull failed: '+e.message);});
+ }catch(e){showToast('❌ Pull error: '+e.message);}
+};
+document.addEventListener('click',function(e){
+ var b=e.target.closest('button');if(!b)return;
+ var t=b.textContent.toLowerCase();
+ if(t.indexOf('push to cloud')>-1){e.preventDefault();e.stopPropagation();window.pushToCloud();}
+ if(t.indexOf('pull from cloud')>-1){e.preventDefault();e.stopPropagation();window.pullFromCloud();}
+},true);
+try{
+ db.ref('ahrimpn/main').on('value',function(s){
+  var d=s.val();if(!d||!d._lastSync)return;
+  if(d._lastSync===localStorage.getItem('ahrimpn_lastSync'))return;
+  KEYS.forEach(function(k){if(d[k])localStorage.setItem(k,d[k]);});
+  localStorage.setItem('ahrimpn_lastSync',d._lastSync);
+  showToast('☁️ Update received from another device');
+  setTimeout(function(){location.reload();},1500);
+ });
+}catch(e){}
+showToast('🔧 Cloud sync v33 loaded');
+})();
+</script>
 </body>
 </html>
