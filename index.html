@@ -660,5 +660,29 @@ document.addEventListener('click',function(e){
  }
 }
 </style>
+<script>
+(function(){
+ function toast(m){ if(window.showToast)showToast(m); else alert(m); }
+ document.querySelectorAll('button').forEach(function(b){
+  var t=b.textContent.trim().toLowerCase();
+  if(t.indexOf('push')>-1 || t.indexOf('pull')>-1){
+   b.onclick=function(e){
+    e.preventDefault();
+    var isPush=t.indexOf('push')>-1;
+    toast(isPush?'⏳ Push button clicked...':'⏳ Pull button clicked...');
+    try{
+     var fn=isPush?(window.pushToCloud||window.syncPush||window.pushCloud)
+                  :(window.pullFromCloud||window.syncPull||window.pullCloud);
+     if(!fn){toast('❌ No cloud function found');return;}
+     var r=fn();
+     if(r&&r.then)r.then(function(){toast('✅ '+(isPush?'Push':'Pull')+' successful');})
+       .catch(function(err){toast('❌ Failed: '+(err.message||err));});
+    }catch(err){toast('❌ Error: '+err.message);}
+   };
+  }
+ });
+ toast('🔧 Push/Pull repair loaded');
+})();
+</script>
 </body>
 </html>
