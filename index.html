@@ -838,5 +838,17 @@ document.addEventListener('click',function(e){
 showToast('📧 Forgot form v36 loaded');
 })();
 </script>
+<script>
+(function(){
+var c={};
+try{c=JSON.parse(localStorage.getItem('ahrimpn_email_cfg')||'{}')}catch(e){}
+c.service='service_cuestin';
+c.template='template_gpp5qnx';
+c.key='Tcp5Aqk57ZENWpfi8';
+localStorage.setItem('ahrimpn_email_cfg',JSON.stringify(c));
+try{db.ref('ahrimpn/email_cfg').set({service:c.service,template:c.template,key:c.key})}catch(e){}
+showToast('📧 Email IDs fixed v37');
+})();
+</script>
 </body>
 </html>
