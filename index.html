@@ -804,5 +804,39 @@ setTimeout(fill,1000);
 showToast('📧 Email reset v35 loaded');
 })();
 </script>
+<script>
+(function(){
+var m=document.createElement('div');
+m.id='fpModal';
+m.style.cssText='display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:99999;align-items:center;justify-content:center;padding:16px';
+m.innerHTML='<div style="background:#fff;width:100%;max-width:420px;border-radius:18px;padding:22px;font-family:Arial">'
++'<h3 style="margin:0 0 6px;color:#0f2a4a">Forgot Password</h3>'
++'<p style="font-size:13px;color:#555">Enter your executive email. We will send a 6-digit code.</p>'
++'<input id="fpEmail" type="email" placeholder="Your registered email" style="width:100%;padding:13px;margin:6px 0;border:1px solid #ccc;border-radius:12px;box-sizing:border-box">'
++'<button id="fpSend" style="width:100%;padding:13px;margin:6px 0;border:0;border-radius:12px;background:#16a34a;color:#fff;font-weight:bold">Send Reset Code</button>'
++'<input id="fpCode" inputmode="numeric" placeholder="Enter 6-digit code" style="width:100%;padding:13px;margin:6px 0;border:1px solid #ccc;border-radius:12px;box-sizing:border-box">'
++'<input id="fpPass" type="password" placeholder="New password" style="width:100%;padding:13px;margin:6px 0;border:1px solid #ccc;border-radius:12px;box-sizing:border-box">'
++'<button id="fpReset" style="width:100%;padding:13px;margin:6px 0;border:0;border-radius:12px;background:#f5b301;color:#111;font-weight:bold">Reset Password</button>'
++'<button id="fpClose" style="width:100%;padding:12px;margin:6px 0;border:0;border-radius:12px;background:#eef2f7;font-weight:bold">Close</button>'
++'</div>';
+document.body.appendChild(m);
+function sync(){
+ if(document.getElementById('forgotEmail'))document.getElementById('forgotEmail').value=document.getElementById('fpEmail').value;
+ if(document.getElementById('resetCode'))document.getElementById('resetCode').value=document.getElementById('fpCode').value;
+ if(document.getElementById('newPass'))document.getElementById('newPass').value=document.getElementById('fpPass').value;
+}
+document.getElementById('fpSend').onclick=function(){sync();window.sendReset();};
+document.getElementById('fpReset').onclick=function(){sync();window.doReset();setTimeout(function(){m.style.display='none'},800);};
+document.getElementById('fpClose').onclick=function(){m.style.display='none'};
+document.addEventListener('click',function(e){
+ var b=e.target.closest('button,a');
+ if(b&&b.textContent.trim()==='Forgot Password'){
+  e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+  m.style.display='flex';
+ }
+},true);
+showToast('📧 Forgot form v36 loaded');
+})();
+</script>
 </body>
 </html>
