@@ -742,5 +742,67 @@ window.pushToCloud=function(){
 showToast('🔧 Picture sync v34 loaded');
 })();
 </script>
+<script>
+(function(){
+function cfg(){try{return JSON.parse(localStorage.getItem('ahrimpn_email_cfg')||'{}')}catch(e){return{}}}
+function fill(){var c=cfg();if(document.getElementById('ejS'))document.getElementById('ejS').value=c.service||'';if(document.getElementById('ejT'))document.getElementById('ejT').value=c.template||'';if(document.getElementById('ejK'))document.getElementById('ejK').value=c.key||'';}
+try{db.ref('ahrimpn/email_cfg').once('value').then(function(s){var c=s.val();if(c&&c.service){var old=cfg();old.service=c.service;old.template=c.template;old.key=c.key;localStorage.setItem('ahrimpn_email_cfg',JSON.stringify(old));fill();}});}catch(e){}
+window.saveEmail=function(){
+ var c=cfg();
+ c.service=document.getElementById('ejS').value.trim();
+ c.template=document.getElementById('ejT').value.trim();
+ c.key=document.getElementById('ejK').value.trim();
+ c.gem=document.getElementById('gemK').value.trim();
+ localStorage.setItem('ahrimpn_email_cfg',JSON.stringify(c));
+ try{db.ref('ahrimpn/email_cfg').set({service:c.service,template:c.template,key:c.key}).then(function(){showToast('✅ Email settings saved to cloud')});}
+ catch(e){showToast('✅ Saved on this device only')}
+};
+function loadEJ(cb){
+ if(window.emailjs){cb();return;}
+ var s=document.createElement('script');
+ s.src='https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js';
+ s.onload=cb;s.onerror=function(){showToast('❌ Could not load EmailJS. Check internet')};
+ document.head.appendChild(s);
+}
+window.sendReset=function(){
+ var e=document.getElementById('forgotEmail').value.trim().toLowerCase();
+ var list=[];try{list=JSON.parse(localStorage.getItem('ahrimpn_executives_v3')||'[]')}catch(x){}
+ var f=list.find(function(x){return x.email&&x.email.toLowerCase()===e});
+ if(!f){showToast('❌ Email not found. Use executive/admin email');return;}
+ var c=cfg();
+ if(!c.service||!c.template||!c.key){showToast('❌ Email not set up yet. Admin must save EmailJS settings first');return;}
+ var code=Math.floor(100000+Math.random()*900000).toString();
+ localStorage.setItem('ahrimpn_reset_'+e,JSON.stringify({code:code,exp:Date.now()+600000}));
+ showToast('⏳ Sending reset code to '+e);
+ loadEJ(function(){
+  emailjs.init({publicKey:c.key});
+  emailjs.send(c.service,c.template,{to_email:e,email:e,name:f.name||'Member',code:code,message:'Your AHRIMPN password reset code is '+code+'. It expires in 10 minutes.'})
+  .then(function(){document.getElementById('resetInfo').textContent='Code sent to '+e+'. Check inbox/spam.';showToast('✅ Reset code sent to email');})
+  .catch(function(err){showToast('❌ Email failed: '+(err.text||err.message||err));});
+ });
+};
+window.doReset=function(){
+ var e=document.getElementById('forgotEmail').value.trim().toLowerCase();
+ var c=document.getElementById('resetCode').value.trim();
+ var np=document.getElementById('newPass').value;
+ if(np.length<6){showToast('❌ New password must be at least 6 characters');return;}
+ var r=null;try{r=JSON.parse(localStorage.getItem('ahrimpn_reset_'+e)||'null')}catch(x){}
+ if(!r||c!==r.code){showToast('❌ Wrong code');return;}
+ if(Date.now()>r.exp){showToast('❌ Code expired. Send a new code');return;}
+ var list=JSON.parse(localStorage.getItem('ahrimpn_executives_v3')||'[]');
+ var f=list.find(function(x){return x.email&&x.email.toLowerCase()===e});
+ if(!f){showToast('❌ Email not found');return;}
+ f.pass=np;
+ localStorage.setItem('ahrimpn_executives_v3',JSON.stringify(list));
+ if(typeof execs!=='undefined'){execs=list;}
+ localStorage.removeItem('ahrimpn_reset_'+e);
+ var ts=new Date().toISOString();localStorage.setItem('ahrimpn_lastSync',ts);
+ try{db.ref('ahrimpn/main').update({ahrimpn_executives_v3:JSON.stringify(list),_lastSync:ts}).then(function(){showToast('✅ Password changed and synced. Login now')});}
+ catch(err){showToast('✅ Password changed on this device. Login now')}
+};
+setTimeout(fill,1000);
+showToast('📧 Email reset v35 loaded');
+})();
+</script>
 </body>
 </html>
